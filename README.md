@@ -6,6 +6,13 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+> [!NOTE]
+> **This fork targets the Intel Core i5-13490F (10 cores, 16 threads).** The test PC also has an NVIDIA GeForce RTX 3060 and 32 GB of RAM and runs Windows 11 Pro x64.
+>
+> We tested the Intel hybrid preset from [upstream v1.1.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.1.0) with 16 threads and the 30 Hz option for fast-forwarding on a stationary galaxy map. We generated a 590-system galaxy in Stellaris 4.6.2 (`9281`) using DirectX 11 in a 1280×720 window with no mods or DLC enabled.
+>
+> Our tests covered galaxy generation and cache recalculation. Late-game and modded simulation speeds remain untested on this PC. The benchmark figures below come from the upstream project.
+
 Plug-and-play universal single-binary C++20 runtime performance & multi-threading optimizer for **Stellaris v4.6.2 "Corona Borealis" (checksum `9281`)** and **Stellaris v3.14.1592653 "Circinus" (checksum `b9c5`)** on Windows x64 — zero gameplay rule cuts, **100% bit-exact operator equivalence verified by 150M+ live shadow checks & 30-day SHA-256 gamestate parity across both versions**, and plug-and-play 2-file deployment (`version.dll` + `stellaris_mt.ini`) with automatic target detection.
 
 > [!NOTE]

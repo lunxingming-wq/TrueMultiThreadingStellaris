@@ -6,6 +6,13 @@
 
 [English](README.md) | **简体中文**
 
+> [!NOTE]
+> **本 Fork 的调优目标为 Intel Core i5-13490F（10 核 16 线程）。** 实测平台配备 NVIDIA GeForce RTX 3060 和 32 GB 内存，运行 Windows 11 专业版 x64。
+>
+> 我们使用[上游 v1.1.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.1.0) 的 Intel 大小核预设，启用 16 线程和银河图静置快进 30 Hz 选项。在《群星》4.6.2（`9281`）中，以 DX11、1280×720 窗口模式测试了 590 星系的新局，未启用模组或 DLC。
+>
+> 本机测试覆盖新建银河和缓存重算，尚未验证后期存档或模组局的年度推进速度。下文的基准数据来自上游项目。
+
 面向 **Stellaris《群星》v4.6.2 "Corona Borealis"（校验和 `9281`）** 与 **v3.14.1592653 "Circinus"（校验和 `b9c5`）Windows x64** 的即插即用、单文件双版本通用原生 C++20 运行时性能与多线程优化插件——**不阉割人口、不砍 AI、不改动任何游戏规则与校验和**；全算子经 **1.5 亿+ 次实时影测 0 偏差与两大版本 30 天短窗 SHA-256 存档逐字节一致性验证**，仅需 2 个文件（`version.dll` + `stellaris_mt.ini`）即插即用并自动识别游戏版本。
 
 > [!NOTE]
