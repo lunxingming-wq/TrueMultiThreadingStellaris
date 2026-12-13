@@ -3,6 +3,7 @@
 #endif
 
 #include "opt_s5_daily.h"
+#include "visible_handles.h"
 
 #include <immintrin.h>
 #include <intrin.h>
@@ -631,6 +632,7 @@ struct S5DailyState {
     std::vector<S5Pass4SysSnap>   pass4_sys;
     std::vector<S5Pass4FleetSnap> pass4_fleets;
 
+    std::atomic<uint64_t> visible_checked{0}, visible_changed{0}, visible_mismatches{0};
     std::atomic<uint32_t>  verify_logs_emitted{0};
 };
 
@@ -2808,22 +2810,20 @@ void __fastcall detour_update_visible_fleets(void* country) {
         }
     }
 
-    // 2. Snapshot previous visible_fleets into TLS generation-stamped array
-    static thread_local std::vector<uint32_t> t_prev_gen;
+    // 2. Deduplicate current live slots. Previous handles remain in vis_arr
+    // until the full-width set difference below has finished.
     static thread_local std::vector<uint32_t> t_cur_gen;
     static thread_local uint32_t              t_gen_val = 0;
     static thread_local std::vector<uint32_t> t_new_vis;
     static thread_local std::vector<uint32_t> t_newly_vis;
 
     const size_t fdim = static_cast<size_t>(snap.max_fleet_id + 1);
-    if (t_prev_gen.size() < fdim) {
-        t_prev_gen.assign(fdim, 0u);
+    if (t_cur_gen.size() < fdim) {
         t_cur_gen.assign(fdim, 0u);
         t_gen_val = 1u;
     } else {
         ++t_gen_val;
         if (t_gen_val == 0u) {
-            std::fill(t_prev_gen.begin(), t_prev_gen.end(), 0u);
             std::fill(t_cur_gen.begin(), t_cur_gen.end(), 0u);
             t_gen_val = 1u;
         }
@@ -2832,14 +2832,6 @@ void __fastcall detour_update_visible_fleets(void* country) {
 
     auto* const vis_arr = reinterpret_cast<PdxU32ArrRaw*>(cb + s5_daily_rva::kCountryVisFleetsOff);
     auto* const new_arr = reinterpret_cast<PdxU32ArrRaw*>(cb + s5_daily_rva::kCountryNewlyVisFleetsOff);
-    if (vis_arr->size > 0 && vis_arr->data) {
-        for (int32_t i = 0; i < vis_arr->size; ++i) {
-            const uint32_t idx = vis_arr->data[i] & 0x00FFFFFFu;
-            if (idx < fdim) {
-                t_prev_gen[idx] = g;
-            }
-        }
-    }
 
     t_new_vis.clear();
     auto add_rec_uncond = [&](uint32_t ridx) {
@@ -2975,11 +2967,15 @@ void __fastcall detour_update_visible_fleets(void* country) {
     // 3. Sort ascending by uint32_t handle and populate visible_fleets & newly_visible_fleets
     std::sort(t_new_vis.begin(), t_new_vis.end());
 
-    t_newly_vis.clear();
-    for (uint32_t h : t_new_vis) {
-        const uint32_t fidx = h & 0x00FFFFFFu;
-        if (fidx < fdim && t_prev_gen[fidx] != g) {
-            t_newly_vis.push_back(h);
+    added_visible_handles(vis_arr->data, vis_arr->size > 0 ? static_cast<size_t>(vis_arr->size) : 0u,
+                          t_new_vis, t_newly_vis);
+    if (g_s5.verify_enabled) {
+        for (uint32_t h : t_newly_vis) {
+            if (std::any_of(orig_vis_backup.begin(), orig_vis_backup.end(),
+                [h](uint32_t prev){ return ((prev ^ h) & 0x00ffffffu) == 0; })) {
+                g_s5.visible_changed.fetch_add(1, std::memory_order_relaxed);
+                break;
+            }
         }
     }
 
@@ -3003,6 +2999,11 @@ void __fastcall detour_update_visible_fleets(void* country) {
         if (!mismatch && new_arr->size > 0 && std::memcmp(new_arr->data, fast_new.data(), fast_new.size() * 4u) != 0) {
             mismatch = true;
         }
+        if (mismatch) g_s5.visible_mismatches.fetch_add(1, std::memory_order_relaxed);
+        const auto checks = g_s5.visible_checked.fetch_add(1, std::memory_order_relaxed) + 1;
+        if (checks == 1 || checks % 2048 == 0)
+            s5_logf("VIS_CHECK count=%llu reused=%llu mismatches=%llu", checks,
+                g_s5.visible_changed.load(std::memory_order_relaxed), g_s5.visible_mismatches.load(std::memory_order_relaxed));
         if (mismatch) {
             ++st->verify_mismatches;
             if (g_s5.verify_logs_emitted.fetch_add(1u, std::memory_order_relaxed) < 20u) {

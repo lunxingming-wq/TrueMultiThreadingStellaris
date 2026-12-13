@@ -1,5 +1,6 @@
 #include "hook.h"
 #include "opt_s5_daily.h"
+#include "visible_handles.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -189,6 +190,21 @@ void test_cloak_sparse_merge() {
     check(out.size() == 2u, "cloak merge gen2 size==2");
 }
 
+void test_visible_generations() {
+    std::vector<uint32_t> out;
+    const std::vector<uint32_t> prev{0x01000003u,0x02000007u};
+    const std::vector<uint32_t> current{0x01000003u,0x03000007u};
+    mts::added_visible_handles(prev.data(),prev.size(),current,out);
+    check(out==std::vector<uint32_t>{0x03000007u},"same slot with different generation is new");
+    const std::vector<uint32_t> unordered{0xff000001,0,0x1000003,0x1000003};
+    mts::added_visible_handles(unordered.data(),unordered.size(),{0,0x1000003,0xff000001},out);
+    check(out.empty(),"unsorted, duplicate, and high-bit previous handles");
+    mts::added_visible_handles(nullptr,0,current,out);
+    check(out==current,"empty previous handle set");
+    mts::added_visible_handles(prev.data(),prev.size(),{},out);
+    check(out.empty(),"empty current set");
+}
+
 void test_pool_stress() {
     check(mts::run_s5_daily_pool_selftest(8u, 400u, 257u), "S5DailyWorkerPool 8T x 400 alternating batches");
 }
@@ -206,6 +222,7 @@ int main() {
     test_mod_find_id_avx2();
     test_lpt_bucket_order();
     test_cloak_sparse_merge();
+    test_visible_generations();
     test_pool_stress();
     test_pacing_fixes();
 
