@@ -1,5 +1,9 @@
 # Stellaris Multi-Thread Optimizer (`stellaris_mt`)
 
+**[Community tools](community/USAGE.md) · [中文指南](community/README.md) · [Download community tools and source](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip)**
+
+Windows, Stellaris 4.6.2 (9281). Generate three mod overrides locally or analyze daily game timings offline. The fleet identifier fix is a source candidate with tests. Release links below point to upstream binaries.
+
 [![Build & Test](https://github.com/tom63001/TrueMultiThreadingStellaris/actions/workflows/ci.yml/badge.svg)](https://github.com/tom63001/TrueMultiThreadingStellaris/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/tom63001/TrueMultiThreadingStellaris?label=Release&color=brightgreen)](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -11,7 +15,7 @@
 >
 > We tested the Intel hybrid preset from [upstream v1.1.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.1.0) with 16 threads and the 30 Hz option for fast-forwarding on a stationary galaxy map. We generated a 590-system galaxy in Stellaris 4.6.2 (`9281`) using DirectX 11 in a 1280×720 window with no mods or DLC enabled.
 >
-> Our tests covered galaxy generation and cache recalculation. Late-game and modded simulation speeds remain untested on this PC. The benchmark figures below come from the upstream project.
+> See the [eight-month late-game comparison](community/BENCHMARKS.md) for the modded runs. Performance figures in the original project description below come from upstream.
 
 Plug-and-play universal single-binary C++20 runtime performance & multi-threading optimizer for **Stellaris v4.6.2 "Corona Borealis" (checksum `9281`)** and **Stellaris v3.14.1592653 "Circinus" (checksum `b9c5`)** on Windows x64 — zero gameplay rule cuts, **100% bit-exact operator equivalence verified by 150M+ live shadow checks & 30-day SHA-256 gamestate parity across both versions**, and plug-and-play 2-file deployment (`version.dll` + `stellaris_mt.ini`) with automatic target detection.
 

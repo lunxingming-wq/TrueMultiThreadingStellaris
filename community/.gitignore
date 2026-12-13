@@ -1,0 +1,5 @@
+/build/
+*.mod
+*.log
+*.tsv
+/stellar_local_*/

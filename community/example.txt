@@ -1,0 +1,4 @@
+Game Date	Time Unit	Seconds
+2499.12.30	Day	0.100000
+2500.01.01	Day	1.250000
+2500.01.02	Day	1.000000

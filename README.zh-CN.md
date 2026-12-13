@@ -1,5 +1,9 @@
 # 群星（Stellaris）多线程性能优化插件（`stellaris_mt`）
 
+**[社区工具使用指南](community/README.md) · [下载本分支源码与工具](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip)**
+
+Windows 4.6.2（9281）可用三项模组修正生成器和离线逐日热力图。舰队编号修正仅提供候选源码与测试。此分支未发行新 DLL，下方发行链接指向上游。
+
 [![Build & Test](https://github.com/tom63001/TrueMultiThreadingStellaris/actions/workflows/ci.yml/badge.svg)](https://github.com/tom63001/TrueMultiThreadingStellaris/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/tom63001/TrueMultiThreadingStellaris?label=Release&color=brightgreen)](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -11,7 +15,7 @@
 >
 > 我们使用[上游 v1.1.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.1.0) 的 Intel 大小核预设，启用 16 线程和银河图静置快进 30 Hz 选项。在《群星》4.6.2（`9281`）中，以 DX11、1280×720 窗口模式测试了 590 星系的新局，未启用模组或 DLC。
 >
-> 本机测试覆盖新建银河和缓存重算，尚未验证后期存档或模组局的年度推进速度。下文的基准数据来自上游项目。
+> 新增的[后期模组对照](community/BENCHMARKS.md)涵盖同一存档的 8 个月。下方原项目的性能数据来自上游。
 
 面向 **Stellaris《群星》v4.6.2 "Corona Borealis"（校验和 `9281`）** 与 **v3.14.1592653 "Circinus"（校验和 `b9c5`）Windows x64** 的即插即用、单文件双版本通用原生 C++20 运行时性能与多线程优化插件——**不阉割人口、不砍 AI、不改动任何游戏规则与校验和**；全算子经 **1.5 亿+ 次实时影测 0 偏差与两大版本 30 天短窗 SHA-256 存档逐字节一致性验证**，仅需 2 个文件（`version.dll` + `stellaris_mt.ini`）即插即用并自动识别游戏版本。
 

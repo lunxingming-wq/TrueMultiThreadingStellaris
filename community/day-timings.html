@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>群星 · 逐日计时 | Stellaris day timings</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0;background:#f3f6f8;color:#18344b}main{max-width:1020px;margin:auto;padding:26px 18px}header,section,article{padding:20px 26px;margin:0 0 18px;border-radius:16px;background:white;overflow-wrap:anywhere}header{background:#13364b;color:white}h1,h2,p{margin:4px 0 10px}h2{font-size:19px}small{color:#486275}header small{color:#94e6d5;letter-spacing:2px}label{display:inline-block;margin:6px 16px 8px 0}input,button{max-width:100%;font:inherit;padding:6px 10px;border:1px solid #aabfc9;border-radius:6px;background:white}button{background:#006759;color:white;cursor:pointer}button:disabled{opacity:.6}dl{display:flex;flex-wrap:wrap;gap:8px 24px}dt{font-size:13px;color:#486275}dd{margin:0;font-size:19px;font-weight:650}.days{display:grid;grid-template-columns:repeat(30,1fr);gap:2px;margin-top:9px}i{height:15px;border-radius:2px}i:hover{outline:2px solid #112b3a}strong{color:#962746}.hint{font-size:14px}#reports:empty{display:none}
+</style>
+<main>
+<header><small>STELLARIS　 /　 DAY TIMINGS</small><h1>《群星》逐日计时</h1>
+<p>对比过天速度，找到耗时最长的结算。文件只在本机读取。</p></header>
+<section>
+<p>选择一个或多个 <code>gametimer_*.tsv</code> 文件。比较不同配置时，请填相同的起止日期。留空则统计文件中所有完整的 Day 记录。</p>
+<label>本机计时文件<br><input id="files" type="file" multiple accept=".tsv,.txt"></label><br>
+<label>开始日期<br><input id="lo" placeholder="2857.03.01" size="14"></label>
+<label>结束日期<br><input id="hi" placeholder="2857.11.01" size="14"></label>
+<button id="run">分析文件</button>
+<p class="hint">以示例日期为例，统计 3 月 1 日至 11 月 1 日之间的 240 天。游戏把上一天的耗时记在次日，峰值日期显示原始记录日期。模拟日耗时不能直接换算成画面停顿时间。</p>
+<small>每格一天，每行 30 天。浅绿 ≤ 250 ms，黄 ≤ 500 ms，橙 ≤ 1 秒，深红 > 1 秒。悬停查看原始数据。</small>
+</section><div id="reports" aria-live="polite"></div>
+</main>
+<script src="game-time.js"></script>
+<script>
+'use strict'
+const byID=id=>document.getElementById(id)
+function append(parent,tag,text=''){
+    const element=document.createElement(tag)
+    element.textContent=text
+    parent.append(element)
+    return element
+}
+byID('run').onclick=async function(){
+    const files=Array.from(byID('files').files)
+    const start=byID('lo').value.trim(),end=byID('hi').value.trim()
+    const out=byID('reports')
+    out.replaceChildren()
+    if(!files.length){append(out,'strong','请先选择本地文件。');return}
+    this.disabled=true
+    try {
+        for(const file of files){
+            const section=append(out,'article')
+            append(section,'h2',file.name)
+            try {
+                if(file.size>64*1024*1024)throw new Error('请先按完整日期截取小于 64 MB 的计时文件。')
+                const r=analyze(await file.text(),start,end)
+                append(section,'small',r.first+' — '+r.last+'　共 '+r.days+' 条日结算记录')
+                const metrics=append(section,'dl')
+                for(const [label,value] of [['总计',r.seconds.toFixed(2)+' 秒'],['游戏天 / 秒',r.daysPerSecond.toFixed(2)],
+                    ['P50',r.p50.toFixed(0)+' ms'],['P95',r.p95.toFixed(0)+' ms'],['P99',r.p99.toFixed(0)+' ms'],
+                    ['超过 1 秒',r.over1000+' 天']]){
+                    const item=append(metrics,'div')
+                    append(item,'dt',label)
+                    append(item,'dd',value)
+                }
+                append(section,'strong','最高耗时 '+r.peak.toFixed(1)+' ms，记录于 '+r.peakRecord)
+                if(r.days>3600){append(section,'p','超过 3600 天，仅显示统计值。缩小时间范围可查看逐日热力图。');continue}
+                const grid=append(section,'div')
+                grid.className='days'
+                for(const d of r.samples){
+                    const cell=append(grid,'i')
+                    cell.style.backgroundColor=d.ms>1000?'#9a2449':d.ms>500?'#d8703c':d.ms>250?'#e9bd73':'#b1d9d6'
+                    cell.title=d.date+' · '+d.ms.toFixed(1)+' ms'
+                }
+            }catch(err){append(section,'strong',err.message)}
+        }
+    }finally{this.disabled=false}
+}
+</script>
+</html>
