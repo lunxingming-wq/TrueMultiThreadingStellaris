@@ -2,6 +2,7 @@
 #include "../src/hook.h"
 #include "../src/mt_module.h"
 #include "../src/probe.h"
+#include "../src/sape_sample.h"
 #include "../src/topology.h"
 
 #include <atomic>
@@ -460,6 +461,20 @@ int main() {
         CHECK(st_adv.calls == 2 && st_work.calls == 8 && st_skip.calls == 0 &&
               gsnap.valid && gsnap.game_year == 2700 && gsnap.systems == 5000 && gsnap.ships == 48900,
               "Perf-window test: exact pure-window gating & entity snapshot");
+    }
+
+    {
+        mts::sape::Block b{};
+        b.sample(4); b.sample(4); b.sample(15); b.sample(65);
+        CHECK(b.count == 3 && b.transitions == 1 && b.histogram[4] == 2 &&
+              b.histogram[15] == 1, "SAPE CPU samples, sequential changes and invalid index");
+        for (unsigned i = 0; i < 10; ++i) b.stage(0, 10);
+        b.stage(1, 2); b.stage(2, 3); b.stage(3, 4); b.stage(4, 5);
+        CHECK(b.calls == 10 && b.ticks == 100 && b.micro == 2 && b.ai == 3 &&
+              b.daily == 4 && b.monthly == 5, "SAPE phase totals and tick boundaries");
+        b.reset(); b.sample(3);
+        CHECK(b.calls == 0 && b.ticks == 0 && b.histogram[4] == 0 &&
+              b.transitions == 1 && b.last == 3, "SAPE retains only last LP across blocks");
     }
 
     // Live test compiled stellaris_mt.dll version.dll proxy exports (if DLL already built)

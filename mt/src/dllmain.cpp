@@ -346,12 +346,17 @@ static void init_for_stellaris(HMODULE dll_mod) {
     // 3. Install probe timing hooks (after opt modules so double-hook protection is automatic)
     mts::probe_set_opt_modules_json_cb(&emit_all_opt_modules_json);
 
-    if (cfg.enable_profiling || cfg.stop_after_bench) {
+    // Reuse only the existing verified top-level entries for the opt-in lab.
+    const bool sape_sample = mts::mts_env_bool(L"MTS_SAPE_SAMPLE", false);
+    if (cfg.enable_profiling || cfg.stop_after_bench || sape_sample) {
         const bool wakefix_on = mts::mts_env_bool(L"MTS_OPT_WAKEFIX", false);
-        const size_t count = cfg.enable_profiling ? _countof(kStellarisHooks) : 1; // AdvanceTick only if stop-only
+        const bool spans = sape_sample && !cfg.enable_profiling && mts::mts_env_bool(L"MTS_SAPE_SPANS", false);
+        const size_t count = (cfg.enable_profiling || spans) ? _countof(kStellarisHooks) : (sape_sample ? 5u : 1u);
 
         for (size_t i = 0; i < count; ++i) {
             const auto& h = kStellarisHooks[i];
+            if (spans && i >= 5 && std::strcmp(h.name, "COnAction::Fire") &&
+                std::strcmp(h.name, "WaitGroup::Wait") && std::strcmp(h.name, "MidTickRender")) continue;
             if (wakefix_on && (h.flags & mts::kHookFlagSubmitBatchTask)) {
                 mts::probe_logf("HOOK SKIP [  ] %-30s RVA=0x%08x reason=deferred_to_opt_wakefix",
                                 h.name, h.rva);

@@ -1,5 +1,7 @@
 # Stellaris Multi-Thread Optimizer (`stellaris_mt`)
 
+**[Research branch for Stellaris 4.6.2](RESEARCH.md)** · Experimental source for dynamic batching, access queries and timing. No stable binaries. [Download this research snapshot](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/research-462.zip)
+
 **[Community tools](community/USAGE.md) · [中文指南](community/README.md) · [Download community tools and source](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip)**
 
 Windows, Stellaris 4.6.2 (9281). Generate three mod overrides locally or analyze daily game timings offline. The fleet identifier fix is a source candidate with tests. Release links below point to upstream binaries.

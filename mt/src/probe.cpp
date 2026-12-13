@@ -1,6 +1,7 @@
 #include "probe.h"
 #include "mt_module.h"
 #include "version_info.h"
+#include "sape_sample.h"
 
 #include <algorithm>
 #include <cstdarg>
@@ -109,6 +110,9 @@ constexpr size_t  kTebTlsSlotsOffset    = 0x1480;
 int64_t           g_qpc_freq            = 1;
 int64_t           g_init_qpc            = 0;
 volatile DWORD    g_main_tid            = 0;
+bool g_sape_sample = false;
+bool g_sape_spans = false;
+bool g_sape_bottom = false;
 volatile LONG     g_bench_completed     = 0;
 volatile LONG     g_final_flushed       = 0;
 volatile LONG     g_stop_flush_thread   = 0;
@@ -340,7 +344,13 @@ static inline void snapshot_gamestate_on_main(uintptr_t gs, bool scan_planet_poo
     g_galaxy_snapshot = snap;
 }
 
+static bool sape_top_level(HWND hwnd) {
+    return g_sape_bottom && hwnd && GetAncestor(hwnd, GA_ROOT) == hwnd &&
+           GetWindow(hwnd, GW_OWNER) == nullptr;
+}
+
 static BOOL WINAPI hk_ShowWindow(HWND hwnd, int nCmdShow) {
+    const bool behind = sape_top_level(hwnd);
     switch (nCmdShow) {
         case SW_SHOWNORMAL:
         case SW_SHOWMINIMIZED:
@@ -350,12 +360,15 @@ static BOOL WINAPI hk_ShowWindow(HWND hwnd, int nCmdShow) {
         case SW_SHOWNA:
         case SW_RESTORE:
         case SW_SHOWDEFAULT:
-            nCmdShow = SW_SHOWMINNOACTIVE;
+            nCmdShow = behind ? SW_SHOWNOACTIVATE : SW_SHOWMINNOACTIVE;
             break;
         default:
             break;
     }
-    return g_orig_ShowWindow ? g_orig_ShowWindow(hwnd, nCmdShow) : ShowWindow(hwnd, nCmdShow);
+    const BOOL shown = g_orig_ShowWindow ? g_orig_ShowWindow(hwnd, nCmdShow) : ShowWindow(hwnd, nCmdShow);
+    if (behind && nCmdShow == SW_SHOWNOACTIVATE)
+        SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+    return shown;
 }
 
 static BOOL WINAPI hk_SetForegroundWindow(HWND /*hwnd*/) { return TRUE; }
@@ -364,7 +377,10 @@ static BOOL WINAPI hk_FlashWindowEx(PFLASHWINFO /*pfwi*/) { return FALSE; }
 
 static BOOL WINAPI hk_SetWindowPos(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy, UINT uFlags) {
     uFlags |= SWP_NOACTIVATE;
-    if (hWndInsertAfter == HWND_TOP || hWndInsertAfter == HWND_TOPMOST) {
+    if (sape_top_level(hWnd)) {
+        hWndInsertAfter = HWND_BOTTOM;
+        uFlags &= ~static_cast<UINT>(SWP_NOZORDER);
+    } else if (hWndInsertAfter == HWND_TOP || hWndInsertAfter == HWND_TOPMOST) {
         uFlags |= SWP_NOZORDER;
     }
     return g_orig_SetWindowPos ? g_orig_SetWindowPos(hWnd, hWndInsertAfter, X, Y, cx, cy, uFlags)
@@ -469,6 +485,10 @@ static bool write_file_atomic_win32(const wchar_t* dest_path, const void* data, 
 
 bool probe_core_init(const ProbeConfig& cfg) {
     g_cfg = cfg;
+    const bool lab = cfg.is_stellaris_exe && cfg.target_build == StellarisTarget::V462_9281;
+    g_sape_sample = lab && mts_env_bool(L"MTS_SAPE_SAMPLE", false);
+    g_sape_spans = g_sape_sample && !cfg.enable_profiling && mts_env_bool(L"MTS_SAPE_SPANS", false);
+    g_sape_bottom = lab && cfg.bg_silent && mts_env_bool(L"MTS_SAPE_BOTTOM", false);
     if (!cfg.is_stellaris_exe || cfg.target_build == StellarisTarget::V314_B9C5) {
         g_main_tid = GetCurrentThreadId();
     } else {
@@ -975,6 +995,62 @@ void probe_test_clear_all() {
     probe_reset_stats();
 }
 
+// Sampling stays on the thread actually running AdvanceTick. A thread change
+// creates a separate series. Do not silently stitch different threads together.
+static thread_local sape::Block tick_block{};
+static thread_local uint32_t sape_blocks = 0;
+static thread_local uint64_t sape_start = 0;
+static thread_local uint64_t sape_observer = 0;
+// Buffer only simulation-thread intervals of 1 ms or more. Correlate with
+// DXGI Present timestamps after exit. One bounded append per simulated day.
+struct SampleSpan { uint64_t start, length; uint32_t id; };
+static thread_local SampleSpan sape_span[80]{};
+static thread_local uint32_t span_count = 0, span_lost = 0;
+static void sample_exit(uint32_t id, uint64_t elapsed, uint64_t now) noexcept {
+    if (!sape_start) return;
+    if (g_sape_spans && id > 0 && elapsed >= static_cast<uint64_t>(g_qpc_freq / 1000)) {
+        if (span_count < _countof(sape_span)) sape_span[span_count++]={now-elapsed,elapsed,id};
+        else ++span_lost;
+    }
+    if (id > 4) return;
+    const DWORD saved = GetLastError();
+    auto& b = tick_block;
+    b.sample(GetCurrentProcessorNumber());
+    b.stage(id, elapsed);
+    if (id == 0 && b.calls == 10) {
+        const uint64_t stamp = now;
+        char dist[280]{};
+        size_t used = 0;
+        for (unsigned i = 0; i < 64; ++i) {
+            if (!b.histogram[i]) continue;
+            const int written = std::snprintf(dist + used, sizeof(dist) - used, "%s%u=%u",
+                used ? "," : "", i, b.histogram[i]);
+            if (written <= 0 || static_cast<size_t>(written) >= sizeof(dist) - used) break;
+            used += static_cast<size_t>(written);
+        }
+        if (g_sape_spans) {
+            char spans[3600]{};
+            size_t pos = 0;
+            for (uint32_t j=0; j<span_count; ++j) {
+                const auto& v=sape_span[j];
+                const int n=std::snprintf(spans+pos, sizeof(spans)-pos,"%u:%llu:%llu,",v.id,v.start,v.length);
+                if(n<=0 || static_cast<size_t>(n)>=sizeof(spans)-pos){span_lost+=span_count-j;break;}
+                pos+=static_cast<size_t>(n);
+            }
+            probe_logf("SPAN day=%u lost=%u ranges=%s",sape_blocks+1,span_lost,spans);
+            span_count=span_lost=0;
+        }
+        probe_logf("SAPE day=%u thread=%lu freq=%lld stamp=%llu tick=%llu micro=%llu ai=%llu daily=%llu month=%llu samples=%u moves=%u logprev=%llu cpu=%s",
+            ++sape_blocks, GetCurrentThreadId(), static_cast<long long>(g_qpc_freq),
+            stamp, b.ticks, b.micro, b.ai, b.daily, b.monthly, b.count, b.transitions,
+            sape_observer, dist);
+        b.reset();
+        sape_observer = read_qpc() - stamp;
+    }
+    if (id == 0) sape_start = 0;
+    SetLastError(saved);
+}
+
 } // namespace mts
 
 extern "C" uintptr_t probe_on_enter(
@@ -1075,6 +1151,10 @@ extern "C" uintptr_t probe_on_enter(
         f.entry_rsp       = entry_rsp;
         f.arg1_rcx        = orig_rcx;
         f.start_qpc       = read_qpc();
+        if (g_sape_sample && hook_id <= 4) {
+            if (hook_id == 0) sape_start = f.start_qpc;
+            if (sape_start) tick_block.sample(GetCurrentProcessorNumber());
+        }
         f.hook_id         = hook_id;
         f.was_perf_active = was_perf_active;
         f.is_worker_call  = is_worker ? 1 : 0;
@@ -1105,6 +1185,7 @@ extern "C" uintptr_t probe_on_exit(uintptr_t entry_rsp) {
     const uint64_t delta_qpc = (end_qpc >= f.start_qpc) ? (end_qpc - f.start_qpc) : 0;
 
     if (f.hook_id < g_hook_count) {
+        if (g_sape_sample) sample_exit(f.hook_id, delta_qpc, end_qpc);
         auto& h = slot->hooks[f.hook_id];
         if (f.is_worker_call) {
             ++h.worker_calls;

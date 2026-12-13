@@ -1,6 +1,10 @@
 #include "hook.h"
 #include "opt_s5_daily.h"
+#include "pass4_owner.h"
+#include "adaptive_grain.h"
 #include "visible_handles.h"
+#include <atomic>
+#include <thread>
 
 #include <algorithm>
 #include <cstdio>
@@ -190,6 +194,58 @@ void test_cloak_sparse_merge() {
     check(out.size() == 2u, "cloak merge gen2 size==2");
 }
 
+void test_pass4_owner() {
+    using namespace mts::pass4;
+    OwnerIndex owners;
+    int owner = 0;
+    const auto a = owners.intern(&owner);
+    check(a != uncached && owners.intern(&owner) == a, "stable owner slot");
+    check(owners.intern(nullptr) == uncached, "null never aliases an owner");
+    Viewer first;
+    int calls = 0;
+    auto no = [&]() { ++calls; return false; };
+    auto yes = [&]() { ++calls; return true; };
+    check(!first.hostile(a, no) && !first.hostile(a, yes), "negative hostile memoized");
+    check(first.relation3(a, yes) && first.relation3(a, no), "separate relation predicate");
+    check(first.access(a, [&]() -> uint8_t { ++calls; return 0; }) == 0 &&
+          first.access(a, []() -> uint8_t { return 63; }) == 0, "zero access is valid");
+    check(calls == 3 && first.hits == 2, "one call per owner and predicate");
+    Viewer next;
+    check(next.hostile(a, yes) && !next.relation3(a, no) &&
+          next.access(a, []() -> uint8_t { return 63; }) == 63, "reset for changed viewer or diplomacy");
+    check(!next.hostile(uncached, no) && next.hostile(uncached, yes), "uncached always recomputes");
+    // More distinct identities than slots. Revisit in reverse order, using a
+    // different deterministic response for each predicate. Include every mask.
+    std::vector<int> keys(capacity * 3);
+    std::vector<Slot> slots;
+    std::array<bool, capacity> used{};
+    bool ok = true;
+    size_t misses = 0;
+    for (auto& key : keys) {
+        const auto slot = owners.intern(&key);
+        slots.push_back(slot);
+        if (slot == uncached) { ++misses; continue; }
+        if (slot >= capacity || used[slot] || slot == a) { ok = false; break; }
+        used[slot] = true;
+    }
+    check(ok && misses >= keys.size() - capacity, "collisions cannot alias or evict");
+    if (!ok) return;
+    for (unsigned round = 0; round != 4; ++round) {
+        Viewer viewer;
+        for (size_t i = 0; i != keys.size() * 2; ++i) {
+            const auto j = i < keys.size() ? i : keys.size() * 2 - 1 - i;
+            const auto k = j + round;
+            const bool h = (k % 5) < 2, r = (k % 13) > 3;
+            const uint8_t m = static_cast<uint8_t>(k % 64);
+            const auto slot = owners.intern(&keys[j]);
+            ok = ok && slots[j] == slot && viewer.hostile(slot, [=]() { return h; }) == h &&
+                viewer.relation3(slot, [=]() { return r; }) == r &&
+                viewer.access(slot, [=]() { return m; }) == m;
+        }
+    }
+    check(ok, "indexed and direct answers equal for saturated map and reused addresses");
+}
+
 void test_visible_generations() {
     std::vector<uint32_t> out;
     const std::vector<uint32_t> prev{0x01000003u,0x02000007u};
@@ -203,6 +259,40 @@ void test_visible_generations() {
     check(out==current,"empty previous handle set");
     mts::added_visible_handles(prev.data(),prev.size(),{},out);
     check(out.empty(),"empty current set");
+}
+
+void test_adaptive_queue() {
+    using namespace mts::grain;
+    Budget b{};
+    b.observe(2.1);
+    b.observe(1.0);
+    check(b.busy, "queue budget holds in hysteresis band");
+    for (int i = 0; i < 8; ++i) b.observe(.1);
+    check(!b.busy, "queue budget releases when light");
+    Plan rule{16, 256, 1024, 8, true};
+    check(rule.width(0)==1 && rule.width(32)==2 && rule.width(256)==8 &&
+        rule.width(990)==2 && rule.width(1023)==1, "smaller groups for costly work and tail");
+    for (size_t n : {1u, 15u, 16u, 31u, 301u, 8195u}) for (bool busy : {false,true}) {
+        Plan plan{n/8, n/3, n, 8, busy};
+        std::atomic<size_t> cursor{0};
+        std::vector<std::atomic<unsigned>> seen(n);
+        for (auto& x:seen) x.store(0);
+        auto claim = [&]() {
+            for (;;) {
+                const auto hint=cursor.load(std::memory_order_relaxed);
+                if (hint>=n) break;
+                const auto amount=plan.width(hint);
+                const auto pos=cursor.fetch_add(amount,std::memory_order_relaxed);
+                for (auto i=pos; i<n && i<pos+amount; ++i) ++seen[i];
+            }
+        };
+        std::vector<std::thread> threads;
+        for (int w=0; w<7; ++w) threads.emplace_back(claim);
+        claim();
+        for (auto& t:threads) t.join();
+        check(std::all_of(seen.begin(),seen.end(),[](const auto& v){return v.load()==1;}),
+            "adaptive concurrent claims visit every index once");
+    }
 }
 
 void test_pool_stress() {
@@ -222,7 +312,9 @@ int main() {
     test_mod_find_id_avx2();
     test_lpt_bucket_order();
     test_cloak_sparse_merge();
+    test_pass4_owner();
     test_visible_generations();
+    test_adaptive_queue();
     test_pool_stress();
     test_pacing_fixes();
 

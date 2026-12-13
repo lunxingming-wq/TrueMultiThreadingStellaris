@@ -3,6 +3,8 @@
 #endif
 
 #include "opt_s5_daily.h"
+#include "pass4_owner.h"
+#include "adaptive_grain.h"
 #include "visible_handles.h"
 
 #include <immintrin.h>
@@ -492,19 +494,22 @@ struct S5Pass4FleetSnap {
     void*   owner_ptr;
     int32_t cloak_strength;
     uint8_t is_cloaked;
-    uint8_t pad[3];
+    uint8_t pad;
+    pass4::Slot owner_slot;
 };
 
 struct S5Pass4SysSnap {
     void*    sys_ptr;
     void*    owner_ptr;
     uint32_t sys_handle;
-    int32_t  sys_idx;
+    uint16_t sys_idx; // build_pass4_snapshot requires 0 <= idx < dim <= 65535
+    pass4::Slot owner_slot;
     uint32_t fleet_off;
     uint16_t fleet_cnt;
     uint8_t  sb_bit4;
     uint8_t  has_cloaked_fleet;
 };
+static_assert(sizeof(S5Pass4FleetSnap) == 24 && sizeof(S5Pass4SysSnap) == 32);
 
 // ============================================================================
 // Module Global State
@@ -631,8 +636,19 @@ struct S5DailyState {
     // S5E3: Pass4 L2-resident snapshot
     std::vector<S5Pass4SysSnap>   pass4_sys;
     std::vector<S5Pass4FleetSnap> pass4_fleets;
-
+    bool owner_index = false;
+    bool owner_verify = false;
+    bool owner_trace = false;
+    std::atomic<bool> owner_fault{false};
+    std::atomic<uint64_t> owner_hits{0}, owner_checked{0}, owner_errors{0};
+    uint64_t owner_batches = 0, owner_ticks = 0;
+    // Accessed only while the S5 pool's exclusive dispatch token is held.
+    grain::Budget grain_budget{};
+    bool grain_enabled = false, grain_verify = false, grain_trace = false;
+    uint64_t grain_checked = 0, grain_errors = 0, grain_calls = 0, grain_busy = 0;
     std::atomic<uint64_t> visible_checked{0}, visible_changed{0}, visible_mismatches{0};
+    double grain_elapsed_ms = 0, grain_max_ms = 0;
+
     std::atomic<uint32_t>  verify_logs_emitted{0};
 };
 
@@ -1663,6 +1679,10 @@ struct S5FleetParJob {
     void*                nullf;
     void*                logger_obj;
     std::atomic<size_t>  next_idx{0};
+    grain::Plan plan{};
+    bool adaptive = false;
+    LONG* audit = nullptr;
+    int32_t first = 0;
 };
 
 void s5_fleet_par_worker(void* raw_ctx, uint32_t /*wi*/, uint32_t /*nw*/) {
@@ -1673,13 +1693,15 @@ void s5_fleet_par_worker(void* raw_ctx, uint32_t /*wi*/, uint32_t /*nw*/) {
     for (;;) {
         const size_t cur = ctx->next_idx.load(std::memory_order_relaxed);
         if (cur >= ctx->total_count) break;
-        const size_t chunk = (cur < ctx->heavy_count) ? 1u : 16u;
+        const size_t chunk = ctx->adaptive ? ctx->plan.width(cur) :
+            ((cur < ctx->heavy_count) ? 1u : 16u);
         const size_t start = ctx->next_idx.fetch_add(chunk, std::memory_order_relaxed);
         if (start >= ctx->total_count) break;
         const size_t end = (start + chunk < ctx->total_count) ? (start + chunk) : ctx->total_count;
 
         for (size_t k = start; k < end; ++k) {
             const int32_t orig_idx = ctx->order[k];
+            if (ctx->audit) InterlockedIncrement(ctx->audit + (orig_idx - ctx->first));
             *reinterpret_cast<int32_t*>(tls_slot + 0x10u) = orig_idx;
             void* fleet = resolve_pool_obj<s5_daily_rva::kFleetHandleOff>(
                 ctx->fpool, ctx->nullf, ctx->handles[orig_idx]);
@@ -1774,7 +1796,45 @@ void __fastcall detour_fleet_daily_par_wrapper(
     job.logger_obj  = reinterpret_cast<void*>(g_s5.exe_base + s5_daily_rva::kLoggerSingletonObj);
 
     ++get_s5_stats()->fleet_par_lpt_batches;
+    LARGE_INTEGER start{}, finish{};
+    static thread_local std::vector<LONG> hits;
+    if (g_s5.grain_trace) {
+        job.adaptive = g_s5.grain_enabled && !g_s5.grain_errors;
+        const auto n = job.total_count;
+        size_t medium_end = heavy_count;
+        while (medium_end < n && t_weights[static_cast<size_t>(t_order[medium_end] - begin)] >= 8u)
+            ++medium_end;
+        job.plan = {heavy_count, medium_end, n, g_s5.pool.total_threads(), g_s5.grain_budget.busy};
+        if (g_s5.grain_verify) {
+            hits.assign(n, 0);
+            job.first = begin;
+            job.audit = hits.data();
+        }
+        QueryPerformanceCounter(&start);
+    }
     g_s5.pool.run_parallel_locked(&s5_fleet_par_worker, &job, g_s5.pool.total_threads());
+    if (g_s5.grain_trace) {
+        QueryPerformanceCounter(&finish);
+        LARGE_INTEGER freq{};
+        QueryPerformanceFrequency(&freq);
+        const double ms = (finish.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
+        ++g_s5.grain_calls;
+        if (job.adaptive && job.plan.busy) ++g_s5.grain_busy;
+        g_s5.grain_budget.observe(ms);
+        g_s5.grain_elapsed_ms += ms;
+        g_s5.grain_max_ms = (std::max)(ms, g_s5.grain_max_ms);
+        if (job.audit) {
+            for (auto value : hits) {
+                ++g_s5.grain_checked;
+                if (value != 1) ++g_s5.grain_errors;
+            }
+        }
+        if (g_s5.grain_calls == 1 || g_s5.grain_calls % 30 == 0 || g_s5.grain_errors)
+            s5_logf("GRAIN batch=%llu adaptive=%u busy=%llu checked=%llu errors=%llu sum_ms=%.4f max_ms=%.4f size=%zu heavy=%zu medium=%zu",
+                g_s5.grain_calls, unsigned(job.adaptive), g_s5.grain_busy, g_s5.grain_checked,
+                g_s5.grain_errors, g_s5.grain_elapsed_ms, g_s5.grain_max_ms, job.total_count,
+                job.heavy_count, job.plan.medium_end - job.heavy_count);
+    }
 
     g_s5.in_daily_fleet_par.store(false, std::memory_order_release);
     *guard_ptr = old_guard;
@@ -3054,6 +3114,7 @@ inline bool fleet_passes_static_hostile_filter(const uint8_t* fleet) noexcept {
     return true;
 }
 
+template<bool Indexed>
 bool build_pass4_snapshot(int32_t* out_dim) {
     const uint8_t* gs    = read_gptr(s5_daily_rva::kGameStatePtr);
     const uint8_t* gpool = read_gptr(s5_daily_rva::kGalObjPoolPtr);
@@ -3081,6 +3142,11 @@ bool build_pass4_snapshot(int32_t* out_dim) {
 
     g_s5.pass4_sys.reserve(static_cast<size_t>(sys_count));
     g_s5.pass4_fleets.reserve(4096u);
+    pass4::OwnerIndex owners;
+    auto slot_for = [&]([[maybe_unused]] void* p) noexcept -> pass4::Slot {
+        if constexpr (Indexed) return owners.intern(p);
+        return pass4::uncached;
+    };
 
     for (int32_t i = 0; i < sys_count; ++i) {
         void* sys = resolve_pool_obj<s5_daily_rva::kGalObjHandleOff>(gpool, nullg, sys_handles[i]);
@@ -3124,12 +3190,12 @@ bool build_pass4_snapshot(int32_t* out_dim) {
                 const uint8_t* cobj = *reinterpret_cast<const uint8_t* const*>(fb + s5_daily_rva::kFleetCloakPtrOff);
                 cstr = cobj ? *reinterpret_cast<const int32_t*>(cobj + 0x08u) : 0;
             }
-            g_s5.pass4_fleets.push_back({ flt, fowner, cstr, cloaked, {0, 0, 0} });
+            g_s5.pass4_fleets.push_back({ flt, fowner, cstr, cloaked, 0, slot_for(fowner) });
         }
 
         const uint32_t kept = static_cast<uint32_t>(g_s5.pass4_fleets.size()) - f_off;
         g_s5.pass4_sys.push_back({
-            sys, owner, sysh, sidx, f_off,
+            sys, owner, sysh, static_cast<uint16_t>(sidx), slot_for(owner), f_off,
             static_cast<uint16_t>(kept > 0xFFFFu ? 0xFFFFu : kept),
             sb_bit4, has_cloaked
         });
@@ -3175,6 +3241,7 @@ struct PdxU16ArrRaw {
     int32_t   size;
 };
 
+template<bool Indexed>
 void compute_country_sys_access_from_snap(void* country, int32_t dim) {
     auto* const cb      = static_cast<uint8_t*>(country);
     auto* const out_arr = reinterpret_cast<PdxU16ArrRaw*>(cb + s5_daily_rva::kCountrySysAccessArrOff);
@@ -3267,7 +3334,18 @@ void compute_country_sys_access_from_snap(void* country, int32_t dim) {
     };
 
     S5AccessOwnerCache owner_cache;
-    owner_cache.clear();
+    if constexpr (!Indexed) owner_cache.clear();
+    pass4::Viewer viewer;
+    auto hostile = [&](const auto& item) {
+        auto query = [&]() { return g_s5.fn_is_hostile(item.owner_ptr, country) != 0; };
+        if constexpr (Indexed) return viewer.hostile(item.owner_slot, query);
+        return query();
+    };
+    auto relation3 = [&](const S5Pass4FleetSnap& item) {
+        auto query = [&]() { return g_s5.fn_rel_type(item.owner_ptr, country) == 3; };
+        if constexpr (Indexed) return viewer.relation3(item.owner_slot, query);
+        return query();
+    };
     uint16_t* const out_data = out_arr->data;
     const auto& sys_snaps = g_s5.pass4_sys;
     const auto& flt_snaps = g_s5.pass4_fleets;
@@ -3308,7 +3386,7 @@ void compute_country_sys_access_from_snap(void* country, int32_t dim) {
                             }
                         }
                         if (f.owner_ptr == country) continue;
-                        if (g_s5.fn_is_hostile(f.owner_ptr, country)) {
+                        if (hostile(f)) {
                             if (fleet_is_valid(f.fleet_ptr)) {
                                 flags |= 2u;
                             }
@@ -3318,7 +3396,7 @@ void compute_country_sys_access_from_snap(void* country, int32_t dim) {
                     }
                 }
             } else if (vis >= 1u) {
-                if (g_s5.fn_is_hostile(s.owner_ptr, country)) {
+                if (hostile(s)) {
                     flags |= 2u;
                 } else if (has_players && !ai_obs_flag) {
                     const uint8_t* intel = static_cast<const uint8_t*>(g_s5.fn_get_intel(country, s.sys_ptr));
@@ -3345,7 +3423,7 @@ void compute_country_sys_access_from_snap(void* country, int32_t dim) {
                                 if (cloak_det < f.cloak_strength) continue;
                             }
                         }
-                        if (g_s5.fn_rel_type(f.owner_ptr, country) == 3) {
+                        if (relation3(f)) {
                             if (fleet_is_valid(f.fleet_ptr)) {
                                 flags |= 2u;
                             }
@@ -3367,19 +3445,44 @@ void compute_country_sys_access_from_snap(void* country, int32_t dim) {
             flags |= 0x10u;
         }
 
-        uint8_t access_mask = 0u;
-        if (!owner_cache.lookup(s.owner_ptr, &access_mask)) {
+        auto query_access = [&]() {
+            uint8_t bits = 0u;
             for (int32_t b = 0; b < 6; ++b) {
                 if (g_s5.fn_has_access(country, b, s.owner_ptr, nullptr)) {
-                    access_mask |= static_cast<uint8_t>(1u << b);
+                    bits |= static_cast<uint8_t>(1u << b);
                 }
             }
+            return bits;
+        };
+        uint8_t access_mask = 0u;
+        if constexpr (Indexed) {
+            access_mask = viewer.access(s.owner_slot, query_access);
+        } else if (!owner_cache.lookup(s.owner_ptr, &access_mask)) {
+            access_mask = query_access();
             owner_cache.insert(s.owner_ptr, access_mask);
         }
         flags |= static_cast<uint16_t>(static_cast<uint16_t>(access_mask) << 8);
         out_data[s.sys_idx] = flags;
     }
 
+    if constexpr (Indexed) {
+        if (g_s5.owner_trace) g_s5.owner_hits.fetch_add(viewer.hits, std::memory_order_relaxed);
+        if (g_s5.owner_verify) {
+            // Recompute all flags for exactly the same observer and snapshot.
+            // Leave the reference output installed, even when a difference occurs.
+            static thread_local std::vector<uint16_t> trial;
+            trial.assign(out_data, out_data + dim);
+            compute_country_sys_access_from_snap<false>(country, dim);
+            g_s5.owner_checked.fetch_add(1, std::memory_order_relaxed);
+            if (!out_arr->data || out_arr->size != dim ||
+                std::memcmp(trial.data(), out_arr->data, sizeof(uint16_t) * static_cast<size_t>(dim)) != 0) {
+                g_s5.owner_fault.store(true, std::memory_order_release);
+                if (g_s5.owner_errors.fetch_add(1, std::memory_order_relaxed) == 0)
+                    s5_logf("PASS4_OWNER VERIFY MISMATCH: reverting to reference");
+            }
+            return;
+        }
+    }
     S5ThreadStats* const st = get_s5_stats();
     ++st->pass4_countries_fast;
     st->pass4_cloak_probes_saved += cloak_probes_saved;
@@ -3404,6 +3507,7 @@ void compute_country_sys_access_from_snap(void* country, int32_t dim) {
 }
 
 struct S5Pass4Job {
+    bool                 indexed;
     void* const*         countries;
     int32_t              begin;
     int32_t              end;
@@ -3426,7 +3530,10 @@ void s5_pass4_worker(void* raw_ctx, uint32_t /*wi*/, uint32_t /*nw*/) {
             *reinterpret_cast<int32_t*>(tls_slot + 0x10u) = i;
             void* country = ctx->countries[i];
             if (country) {
-                compute_country_sys_access_from_snap(country, ctx->dim);
+                if (ctx->indexed && !g_s5.owner_fault.load(std::memory_order_acquire))
+                    compute_country_sys_access_from_snap<true>(country, ctx->dim);
+                else
+                    compute_country_sys_access_from_snap<false>(country, ctx->dim);
                 g_s5.fn_bypass_access(country);
             }
         }
@@ -3447,7 +3554,17 @@ void __fastcall detour_pass4_dispatch(void* range_ctx, void* ctx_ptr, void* task
     const uint8_t* arr = *reinterpret_cast<const uint8_t* const*>(ctx_ptr);
     void* const* countries = arr ? *reinterpret_cast<void* const* const*>(arr + 0x08u) : nullptr;
     int32_t dim = 0;
-    if (!countries || !build_pass4_snapshot(&dim) || !g_s5.pool.try_acquire_dispatch()) {
+    // The snapshot vectors are shared. Acquire the dispatch slot BEFORE
+    // touching them, including when a nested job has to take the fallback.
+    if (!countries || !g_s5.pool.try_acquire_dispatch()) {
+        g_s5.orig_pass4_dispatch(range_ctx, ctx_ptr, task_pool, r9);
+        return;
+    }
+    LARGE_INTEGER started{};
+    if (g_s5.owner_trace) QueryPerformanceCounter(&started);
+    const bool indexed = g_s5.owner_index && !g_s5.owner_fault.load(std::memory_order_acquire);
+    if (!(indexed ? build_pass4_snapshot<true>(&dim) : build_pass4_snapshot<false>(&dim))) {
+        g_s5.pool.release_dispatch();
         g_s5.orig_pass4_dispatch(range_ctx, ctx_ptr, task_pool, r9);
         return;
     }
@@ -3458,6 +3575,7 @@ void __fastcall detour_pass4_dispatch(void* range_ctx, void* ctx_ptr, void* task
     }
 
     S5Pass4Job job{};
+    job.indexed    = indexed;
     job.countries  = countries;
     job.begin      = begin;
     job.end        = end;
@@ -3467,6 +3585,18 @@ void __fastcall detour_pass4_dispatch(void* range_ctx, void* ctx_ptr, void* task
     ++get_s5_stats()->pass4_batches;
     const uint32_t want = static_cast<uint32_t>((end - begin + 1) / 2);
     g_s5.pool.run_parallel_locked(&s5_pass4_worker, &job, want);
+    if (g_s5.owner_trace) {
+        LARGE_INTEGER finished{}, freq{};
+        QueryPerformanceCounter(&finished);
+        g_s5.owner_ticks += static_cast<uint64_t>(finished.QuadPart - started.QuadPart);
+        if ((++g_s5.owner_batches % 30u) == 0u || g_s5.owner_batches == 1u) {
+            QueryPerformanceFrequency(&freq);
+            s5_logf("PASS4_OWNER on=%d batches=%llu ms=%.3f hits=%llu checked=%llu errors=%llu",
+                indexed ? 1 : 0, g_s5.owner_batches,
+                1000.0 * static_cast<double>(g_s5.owner_ticks) / static_cast<double>(freq.QuadPart),
+                g_s5.owner_hits.load(), g_s5.owner_checked.load(), g_s5.owner_errors.load());
+        }
+    }
     g_s5.pool.release_dispatch();
 }
 
@@ -3901,6 +4031,15 @@ OptModuleResult init_opt_s5_daily(const MtContext& ctx) {
     g_s5.log_fn           = ctx.log_fn;
     g_s5.has_avx2         = s5_daily_cpu_supports_avx2();
     g_s5.verify_enabled   = mts_env_bool(L"MTS_S5_DAILY_VERIFY", false);
+    g_s5.grain_enabled    = mts_env_bool(L"MTS_S5_GRAIN_ADAPT", false);
+    g_s5.grain_verify     = mts_env_bool(L"MTS_S5_GRAIN_VERIFY", false);
+    g_s5.grain_trace      = g_s5.grain_enabled || g_s5.grain_verify || mts_env_bool(L"MTS_S5_GRAIN_TRACE", false);
+    g_s5.owner_index      = mts_env_bool(L"MTS_PASS4_OWNER_INDEX", false);
+    g_s5.owner_verify     = g_s5.owner_index && mts_env_bool(L"MTS_PASS4_OWNER_VERIFY", false);
+    g_s5.owner_trace      = g_s5.owner_verify || mts_env_bool(L"MTS_PASS4_OWNER_TRACE", false);
+    if (g_s5.owner_index || g_s5.owner_trace)
+        s5_logf("PASS4_OWNER configured index=%d verify=%d trace=%d",
+            int(g_s5.owner_index), int(g_s5.owner_verify), int(g_s5.owner_trace));
     g_s5.main_tid         = GetCurrentThreadId();
     g_s5.fleet_serial_render_tick = 0u;
     g_s5.in_fleet_midtick_render  = false;
