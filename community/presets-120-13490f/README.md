@@ -6,7 +6,9 @@
 
 ## 先选一套
 
-**i5-13490F 上建议先试 I。** 过完 180 天比最快的 F 多花 1.16 秒，超过 100 毫秒的画面提交间隔平均少 14 次。重视画面连贯性可试 H。想保留自动调度、关闭内存分配器可用 G。
+**i5-13490F 上想兼顾快进和长帧可试 I。** 过完 180 天比最快的 F 多花 1.16 秒，超过 100 毫秒的画面提交间隔平均少 14 次。重视画面连贯性可试 H。想保留自动调度、关闭内存分配器可用 G。
+
+> **启动兼容性更新**　表格外的后续测试中，I 曾在读档完成前出现访问冲突，同一配置随后的复测通过。原因未确定。有过启动闪退或装有其他内存优化工具时，建议先试 **G**。G 和 I 仅分配器开关不同。
 
 | 单独下载 / ZIP | 用途 / Goal | 线程 / Threads | Hz | 分配器 / Allocator | 180 天 / s ↓ | 过天速度 / Speed ↑ | >150 ms / 180 d ↓ |
 |:---|:---|:---:|---:|:---:|---:|---:|---:|
@@ -46,7 +48,9 @@
 
 ## English
 
-Start with **I** on the tested Core i5-13490F. Try **F** for maximum simulation throughput or **H** for fewer long intervals on this CPU. On other processors try an Auto profile first. **G** keeps automatic scheduling and disables the allocator. Auto chose 12 threads here. D and H request 16 threads with affinity steering off. The Hz setting caps rendering on a stationary galaxy map at Fastest speed.
+One follow-up run with **I** crashed before the save finished loading. An immediate repeat succeeded. These runs are separate from the original data above and the cause remains unknown. Try **G** first if you have seen crashes or use other memory tools. It differs from **I** only in the allocator setting.
+
+**I** balances speed and long frames on the tested Core i5-13490F. Try **F** for maximum simulation throughput or **H** for fewer long intervals on this CPU. On other processors try an Auto profile first. **G** keeps automatic scheduling and disables the allocator. Auto chose 12 threads here. D and H request 16 threads with affinity steering off. The Hz setting caps rendering on a stationary galaxy map at Fastest speed.
 
 1. Close the game. Back up your plugin DLL and INI outside the game directory. If a different tool owns `version.dll`, check compatibility before proceeding.
 2. Install the [Windows x64 upstream v1.2.0 plugin](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0) separately. Extract one profile and place its `stellaris_mt.ini` next to `stellaris.exe` and the upstream `version.dll`. Rename a standalone source INI to `stellaris_mt.ini` if downloading directly from `config/`.
