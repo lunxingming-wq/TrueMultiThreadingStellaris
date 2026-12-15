@@ -1,5 +1,7 @@
 # 《群星》社区修正与逐日计时
 
+**[v1.2.0 选配置 · 六套单独下载](presets-120-13490f/) · [下载全部配置 ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip)**　《群星》4.6.2，i5-13490F 后期实测。仅含配置和说明数据，插件请用[上游 v1.2.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0)。
+
 **适用范围为 Windows x64、《群星》4.6.2（9281）。** 此分支提供可直接用的离线工具和 C++ 候选修复。使用工具无需替换 DLL。下载后请先解压整个目录，以下命令在 `community` 目录的 PowerShell 7 中运行。
 
 [下载本分支 ZIP](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip) · [English](USAGE.md) · [实测和限制](BENCHMARKS.md)

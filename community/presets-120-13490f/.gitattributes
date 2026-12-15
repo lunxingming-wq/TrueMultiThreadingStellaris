@@ -1,0 +1,4 @@
+* text eol=lf
+config/*.ini -text whitespace=trailing-space,space-before-tab,cr-at-eol
+downloads/*.zip binary
+LICENSE -text

@@ -1,5 +1,7 @@
 # 群星（Stellaris）多线程性能优化插件（`stellaris_mt`）
 
+**[v1.2.0 选配置 · 六套单独下载](community/presets-120-13490f/) · [下载全部配置 ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip)**　《群星》4.6.2，i5-13490F 后期实测。仅含配置和说明数据，插件请用[上游 v1.2.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0)。
+
 **[社区工具使用指南](community/README.md) · [下载本分支源码与工具](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip)**
 
 Windows 4.6.2（9281）可用三项模组修正生成器和离线逐日热力图。舰队编号修正仅提供候选源码与测试。此分支未发行新 DLL，下方发行链接指向上游。

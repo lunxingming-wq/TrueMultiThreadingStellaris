@@ -1,6 +1,8 @@
 # Stellaris 4.6.2 community tools
 
-Windows x64, Stellaris 4.6.2 (9281). The utilities run independently of the plugin. This branch contains source changes only. The upstream release does not contain the fleet fix. [中文说明](README.md) · [Test results](BENCHMARKS.md)
+**[Choose a v1.2.0 preset](presets-120-13490f/) · [All six presets (ZIP)](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip)** · Tested on i5-13490F with Stellaris 4.6.2. Install the [upstream v1.2.0 plugin](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0) separately.
+
+Windows x64, Stellaris 4.6.2 (9281). The utilities run independently of the plugin. This branch also includes downloadable configuration files. The upstream release does not contain the fleet fix. [中文说明](README.md) · [Test results](BENCHMARKS.md)
 
 1. Extract the [branch ZIP](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip). Open PowerShell 7 in the `community` directory. Run `.\WorkshopFixes.ps1` for a read-only check. For multiple Steam libraries supply `-WorkshopRoot 'D:\SteamLibrary\steamapps\workshop\content\281990'` with your own path on each invocation.
 2. Choose only **Ready** mods you use. Jutta (3482003950) checks for a leader before reading traits. Scope (3361400863) removes a country event from a ship callback. MECR (2652578379) removes a UTF-8 BOM from a specific decisions file. Files must match the tested hashes. Missing or changed inputs stop generation.
