@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>群星 · 启动与多核对照</title>
+<style>
+:root{color-scheme:dark;--ink:#f1f6ff;--quiet:#abc0d1;--accent:#7ee8d7;--line:#30465a}
+*{box-sizing:border-box}body{margin:0;background:#091421;color:var(--ink);font:15px/1.75 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1040px;width:92%;margin:36px auto}header,footer,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid var(--line);font-size:13px;letter-spacing:.08em}
+header b{color:var(--accent)}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(26px,4vw,38px);letter-spacing:.015em;margin:22px 0 4px}
+h2{font-size:20px}h2 span{font:600 15px monospace;color:var(--accent);margin-right:12px}
+p,small,footer,li{color:var(--quiet)}small,footer{font-size:13px}strong{color:var(--ink)}
+section{background:#0f2030;border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 10px}
+article,.file{background:#0a1825;border:1px solid var(--line);border-radius:10px;padding:15px 18px;min-width:0}
+article h3{margin:0 0 4px;font-size:18px}article p{font-size:14px}
+button,select,input::file-selector-button{font:600 14px system-ui;color:var(--ink);background:#15354b;border:1px solid #3c637b;border-radius:7px;padding:10px 14px;cursor:pointer}
+button:hover,select:hover,input::file-selector-button:hover{border-color:var(--accent)}
+button.go{background:var(--accent);border-color:var(--accent);color:#062332}
+button:disabled{cursor:wait;opacity:.6}select{max-width:100%}details{margin-top:12px}summary{cursor:pointer;color:var(--accent)}
+.file{display:block}.file input{width:100%;display:block;margin:8px 0 2px}input::file-selector-button{margin-right:12px}
+#notice,output{color:var(--accent)}.bad,#notice.bad{color:#ffb990}code{overflow-wrap:anywhere;color:#d6efff}
+#report{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;white-space:nowrap;font-size:14px}
+td,th{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--quiet)}td:first-child,th:first-child{text-align:left}
+tbody tr:nth-last-child(-n+2){color:var(--accent);background:#112b38;font-weight:600}
+#verdict{font-weight:700;font-size:18px}ol{padding-left:22px}footer{margin-bottom:38px}
+@media(max-width:700px){main{margin-top:16px}.grid{grid-template-columns:1fr}section{padding:16px}.flex h2{margin:0}article,.file{padding:14px}button{min-height:42px}}
+</style>
+<main>
+<header><b>STELLARIS　/　CPU LAB</b><span>离线运行 · 文件留在本机</span></header>
+<h1>哪种核心分配更适合你的存档？</h1>
+<p>同时比较启动时间、过天速度和跨月结算。适用于 Windows x64、群星 4.6.2（9281）及多线程插件 v1.2.0。</p>
+<section>
+<div class="flex"><h2><span>01</span>生成一组对照配置</h2><label>插件分配器　<select id="alloc"><option value="0">关闭 · G 组起点</option><option value="1">开启 · I 组起点</option></select></label></div>
+<p>两份 INI 都自动选择线程数，静置快进上限均为 40 Hz。唯一差别是是否由插件分配核心。</p>
+<div class="grid">
+<article><h3>A　插件分配</h3><p>保留插件的处理器拓扑调度。</p><button id="a">下载 A 配置</button></article>
+<article><h3>B　系统分配</h3><p>关闭插件的亲和性策略，交给 Windows 调度。</p><button id="b">下载 B 配置</button></article>
+</div>
+<small id="warn"></small>
+<details><summary>怎样做四轮对照和还原</summary>
+<ol>
+<li>先关闭游戏并备份原配置。已安装上游插件的玩家，每次只把选中的配置改名为 <code>stellaris_mt.ini</code>，放在 <code>stellaris.exe</code> 旁。保留原有 DLL。</li>
+<li>使用启动参数 <code>-loadtimes -gamestatetimer</code>。先预热一次，再按 A、B、B、A 重启四次，保持电源模式、前后台状态、模组、视角和速度相同。</li>
+<li>每次读同一月初存档，静置银河图极速推进到第 10 个月初，不触发暂停。退出后为本轮单独保存游戏目录下的 <code>stellaris_mt.log</code> 和用户数据目录 <code>logs</code> 中的 <code>time.log</code>、<code>gametimer_*.tsv</code>。若有多份 TSV，只选当前对局的文件。</li>
+<li>失败、暂停或更换设置的轮次单独记录，修复后重新测量。出现异常或测试结束后，退出游戏，放回原 INI 并移除测试启动参数。</li>
+</ol></details></section>
+<section><h2><span>02</span>用同一存档验证</h2>
+<p>每格一次选中该轮的三份文件。启动计时取自 <code>time.log</code>，模拟计时跳过头两个月，统计后续 180 天。</p>
+<div id="inputs" class="grid"></div>
+<p><label><input type="checkbox" id="same"> 四轮来自相同存档与环境，每轮的三份文件均配套，计时段没有暂停。</label></p>
+<div class="flex"><button class="go" id="run">比较四轮数据</button><button id="reset">清空记录</button></div>
+<div role="status" id="notice"></div>
+<div hidden id="report">
+<p id="verdict"></p><p id="stats"></p>
+<div class="scroll"><table><thead><tr><th>轮次</th><th>启动 / 秒</th><th>初始化 / 秒</th><th>180 天 / 秒</th><th>跨月 / ms</th><th>单日 P99 / ms</th></tr></thead><tbody id="data"></tbody></table></div>
+<small>初始化已计入启动总时间。跨月取每月最后一天的平均耗时。P99 衡量单日模拟耗时，不代表画面帧间隔。</small>
+</div>
+<details><summary>怎样判断是否值得保留 B</summary><p>若 B 两次启动都快于 A 中最快一次且平均节省至少 5%，或两次模拟都快于 A 中最快一次且平均过天速度提高至少 3%，列为候选。还要求平均启动耗时增加及过天速度下降各不超过 3%，平均单日 P99 和跨月均值各不劣于 A 超过 5%，最慢日耗时增幅不超过 10%。样本仅供筛选，保留前仍需观察拖动、会战及长时间稳定性。</p></details>
+</section>
+<footer><span>社区试验工具 · MIT · 不改写游戏文件</span><span>实测平台　i5-13490F / 32 GB / RTX 3060</span></footer>
+</main>
+<script>/*INLINE*/</script></html>
