@@ -1,0 +1,7 @@
+order,variant,intervals,sample_seconds,coverage_pct,process_logical_cpus,one_cpu_busiest_per_interval_pct,interval_gt90_pct,process_fraction_busiest_per_interval_pct,tracked_to_process_pct,skipped,intervals_same_leader_max,mean_scan_ms
+1,Auto,28,28.621,94.688,4.001,93.898,82.143,23.468,100.014,0,NA,11.283
+2,Render,32,32.636,95.094,3.84,93.311,75,24.299,100.05,0,32,9.183
+3,Render,29,29.594,97.976,4.169,94.773,86.207,22.73,100.013,0,29,11.096
+4,Auto,29,29.618,95.942,4.086,94.167,79.31,23.044,99.987,0,29,9.674
+5,Daily,31,31.674,96.283,3.908,94.27,87.097,24.123,100.05,0,31,10.285
+6,Daily,33,33.67,97.376,3.706,94.482,87.879,25.498,99.987,0,33,10.313

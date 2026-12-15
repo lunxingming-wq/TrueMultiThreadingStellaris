@@ -1,5 +1,7 @@
 # 群星（Stellaris）多线程性能优化插件（`stellaris_mt`）
 
+**[多核配置实测助手](community/multicore-462/) · [下载离线工具包](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/multicore-462/Stellaris-Multicore-462.zip)**　用自己的存档对比工作线程数，另附只读 CPU 计时和插件文件检查。
+
 **[v1.2.0 选配置 · 六套单独下载](community/presets-120-13490f/) · [下载全部配置 ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip)**　《群星》4.6.2，i5-13490F 后期实测。仅含配置和说明数据，插件请用[上游 v1.2.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0)。
 
 **[社区工具使用指南](community/README.md) · [下载本分支源码与工具](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip)**

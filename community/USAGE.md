@@ -1,5 +1,7 @@
 # Stellaris 4.6.2 community tools
 
+**[Stellaris Multicore Lab](multicore-462/) · [Offline ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/multicore-462/Stellaris-Multicore-462.zip)** · Compare helper thread counts on your save. Includes optional read-only CPU and plugin checks.
+
 **[Choose a v1.2.0 preset](presets-120-13490f/) · [All six presets (ZIP)](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip)** · Tested on i5-13490F with Stellaris 4.6.2. Install the [upstream v1.2.0 plugin](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0) separately.
 
 Windows x64, Stellaris 4.6.2 (9281). The utilities run independently of the plugin. This branch also includes downloadable configuration files. The upstream release does not contain the fleet fix. [中文说明](README.md) · [Test results](BENCHMARKS.md)

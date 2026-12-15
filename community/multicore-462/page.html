@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>群星 · 多核配置实测助手</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#09121d;--line:#28404d;--muted:#a7bec9;--ink:#ebf5fb;--a:#69e1ce}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:auto;padding:32px 28px 40px}
+header,footer,.row,.title{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{font-size:13px;letter-spacing:1px;border-bottom:1px solid var(--line);padding-bottom:15px;font-weight:600}
+.identity{display:flex;gap:12px;align-items:center}
+.badge{border:1px solid #305451;display:inline-flex;align-items:center;gap:8px;color:#98d9cc;background:#102a2d;padding:4px 12px;border-radius:20px;font-size:12px}
+.badge:before{content:"";background:var(--a);width:6px;height:6px;border-radius:50%}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.2;margin:22px 0 8px;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.45;margin:0;display:flex;align-items:center;gap:12px}
+h3{font-size:17px;margin:0 0 9px}
+h2 span{color:var(--a);font-size:14px;font-weight:600;letter-spacing:1px}
+p{color:var(--muted);margin:8px 0 14px}strong{color:var(--ink)}
+section{background:#101e2b;border:1px solid var(--line);border-radius:12px;padding:23px 26px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel{padding:16px 18px;background:#0c1824;border:1px solid #293f51;border-radius:9px;min-width:0}
+label{display:block;font-weight:500}
+select,button,input{font:inherit;font-size:14px}
+select,button{border-radius:6px;padding:9px 16px;min-height:43px;max-width:100%;border:1px solid #3d6570}
+select{background:#0b1925;color:var(--ink);margin-top:9px;width:100%}
+button,input::file-selector-button{font-weight:650;color:#9ce6de;background:#16323a;cursor:pointer;transition:background .12s}
+button.primary{background:var(--a);color:#062b2b;border-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+button:hover:enabled,input::file-selector-button:hover{background:#214b56}
+button.primary:hover:enabled{background:#95f1df}
+:is(button,select,input,summary):focus-visible{outline:3px solid #ffbe6c;outline-offset:3px}
+input[type=file]{display:block;width:100%;min-width:0;max-width:100%;margin:8px 0;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+input::file-selector-button{padding:9px 14px;color:#b7deec;border-radius:6px;border:1px solid #395467;margin-right:10px}
+input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--a)}
+summary{cursor:pointer;color:#96dbdb}details{margin-top:14px}small,footer{color:var(--muted);font-size:13px}
+code{color:#d0e6f1;overflow-wrap:anywhere} .status{margin:12px 0 0;color:var(--a);overflow-wrap:anywhere}
+.error{color:#ffbb8b} [hidden]{display:none!important}
+.trials{margin:13px 0}.trials .panel button{padding:6px 12px;font-size:13px;min-height:37px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+td,th{padding:10px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+th{color:var(--muted);font-weight:500}.best{color:var(--a);font-weight:650;background:#143334}
+.meter{display:block;height:3px;background:#5797b1;margin-top:5px;border-radius:3px}.best .meter{background:var(--a)}
+footer{margin-top:14px}
+@media(max-width:680px){main{padding:18px 12px}.grid{grid-template-columns:1fr}section{padding:16px}.panel{padding:14px}header{font-size:11px}h2{font-size:18px}input[type=file]{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header><div class="identity"><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><g fill="none" stroke="#72dece" stroke-width="1.6"><ellipse cx="21" cy="21" rx="18" ry="8" transform="rotate(-35 21 21)"/><circle cx="21" cy="21" r="13" stroke="#568ead"/><circle cx="21" cy="21" r="3" fill="#72dece"/><circle cx="34" cy="10" r="2.4" fill="#72dece"/></g></svg>STELLARIS　/　MULTICORE</div><span class="badge">离线运行 · 文件只在本机读取</span></header>
+<h1>给这台电脑选一套配置</h1>
+<p>适用于 Windows x64、《群星》4.6.2（9281）和上游多线程插件 v1.2.0。先用自动调度，再按同一存档的实测结果比较线程数。</p>
+<section>
+<h2><span>01</span>选择起点</h2>
+<p>保留插件对大小核、超线程和缓存拓扑的自动判断。只想快速使用时，下载这一份即可。</p>
+<div class="grid">
+<label>静置银河图极速快进上限<select id="hz"><option value="40">40 Hz · 兼顾过天和画面更新</option><option value="30">30 Hz · 偏向快速过天</option></select></label>
+<label>插件内存分配器<select id="alloc"><option value="0">关闭 · 先沿用游戏分配方式</option><option value="1">开启 · 另行测试稳定性</option></select></label>
+</div>
+<p id="baseHint"></p>
+<div class="row"><button type="button" class="primary" id="baseDownload">下载自动调度 INI</button><small>只生成配置文件，游戏目录保持原样</small></div>
+<details><summary>怎样安装、记录结果和恢复</summary>
+<p>先退出游戏。备份现有插件和 INI 到游戏目录外。需要已安装上游 Windows x64 v1.2.0 的 <code>version.dll</code>。如果该文件属于其他工具，请先核对来源。只把一份配置命名为 <code>stellaris_mt.ini</code>，放在 <code>stellaris.exe</code> 旁。检查下载文件名是否被浏览器加了数字。</p>
+<p>添加启动参数 <code>-gamestatetimer</code>，每次重新启动、加载相同存档，使用相同视角、速度、模组和设置，不操作镜头，尽量避免弹窗暂停和自动存档。建议从月初起跑满 9 个月，退出后分别保存游戏目录的 <code>stellaris_mt.log</code> 和文档目录中 <code>Paradox Interactive/Stellaris/logs/gametimer_*.tsv</code>。测试结束后移除启动参数，按需恢复备份。</p>
+<p>遇到异常先恢复旧配置。若安装过其他内存优化工具，检查是否同时启用。分配器开启的短测曾发生启动闪退，原因未确定。游戏或插件版本改变后应重新测试。</p></details>
+</section>
+<section><h2><span>02</span>读取自动调度日志</h2>
+<p>选择刚才那份自动配置启动后生成的日志。请勿导入已手动指定工作线程数的配置日志。助手只对实际启用的辅助线程池生成减半对照，最少保留两条线程。</p>
+<label class="panel">stellaris_mt.log<input id="log" type="file" accept=".log,.txt"></label>
+<div id="machine" role="status" class="status"></div>
+</section>
+<section><h2><span>03</span>比较同档计时</h2>
+<p id="placeholder">导入日志后即可下载候选配置，再分组选择计时文件。</p>
+<div id="active" hidden>
+<p>挑一两套候选，与原配置按正序再倒序各测一次，未测试的组留空。每组一次选中至少两份 TSV。跳过起始月份和次月，再取共有的 3 至 6 个整月。只比较模拟耗时，不测画面帧率。</p>
+<div class="grid trials" id="trials"></div>
+<label><input id="same" type="checkbox"> 我已核对同一存档、相同运行条件和各组的线程数，所选轮次均无中途暂停</label>
+<div class="row" style="margin-top:16px"><button id="compare" class="primary" type="button">比较并选出配置</button><button id="reset" type="button">清空计时</button></div>
+</div>
+<div id="notice" role="status" class="status"></div>
+<div id="result" hidden><div class="scroll"><table><thead><tr><th>配置</th><th>用时 ↓</th><th>速度变化</th><th>日 P99 ↓</th><th>跨月均值 ↓</th><th>最慢一天 ↓</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="decision"></p><p id="month-detail"></p><button type="button" id="winner">下载选中的 INI</button></div>
+<details><summary>助手怎样做选择</summary>
+<p>与本机的自动配置相比，平均过天速度至少提升 3%，候选中耗时最长的一轮也快于基准中最快的一轮，单日 P99 和跨月均值恶化均不超过 5%，最慢日增幅不超过 10%。通过筛选的方案中选择平均耗时最短的一个，否则保留原配置。这些门槛可帮助筛选，少量样本仍需要复测。</p>
+<p>游戏计时器的 Day 记录标明当天结束的日期，跨月取标注为 1 日的记录。每轮独立计算日 P99 后取平均，最慢一天取所有轮次中的最大值。检测到每次跨月的 10 个 Micro 记录且其用时之和与 Day 差值在 0.02 毫秒内时，会显示最后一步的平均用时。无法从计时文件判断模组或游戏设置是否一致。若周期、存档或暂停情况有差异，请重新测量。</p></details>
+</section>
+<footer><span>社区配置工具 · MIT · v1.0</span><span>真机测试平台　i5-13490F / 32 GB / RTX 3060</span></footer>
+</main><script>
+/*INLINE*/
+</script></body></html>

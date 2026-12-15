@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>群星 · 多核配置实测助手</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#09121d;--line:#28404d;--muted:#a7bec9;--ink:#ebf5fb;--a:#69e1ce}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:auto;padding:32px 28px 40px}
+header,footer,.row,.title{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{font-size:13px;letter-spacing:1px;border-bottom:1px solid var(--line);padding-bottom:15px;font-weight:600}
+.identity{display:flex;gap:12px;align-items:center}
+.badge{border:1px solid #305451;display:inline-flex;align-items:center;gap:8px;color:#98d9cc;background:#102a2d;padding:4px 12px;border-radius:20px;font-size:12px}
+.badge:before{content:"";background:var(--a);width:6px;height:6px;border-radius:50%}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.2;margin:22px 0 8px;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.45;margin:0;display:flex;align-items:center;gap:12px}
+h3{font-size:17px;margin:0 0 9px}
+h2 span{color:var(--a);font-size:14px;font-weight:600;letter-spacing:1px}
+p{color:var(--muted);margin:8px 0 14px}strong{color:var(--ink)}
+section{background:#101e2b;border:1px solid var(--line);border-radius:12px;padding:23px 26px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel{padding:16px 18px;background:#0c1824;border:1px solid #293f51;border-radius:9px;min-width:0}
+label{display:block;font-weight:500}
+select,button,input{font:inherit;font-size:14px}
+select,button{border-radius:6px;padding:9px 16px;min-height:43px;max-width:100%;border:1px solid #3d6570}
+select{background:#0b1925;color:var(--ink);margin-top:9px;width:100%}
+button,input::file-selector-button{font-weight:650;color:#9ce6de;background:#16323a;cursor:pointer;transition:background .12s}
+button.primary{background:var(--a);color:#062b2b;border-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+button:hover:enabled,input::file-selector-button:hover{background:#214b56}
+button.primary:hover:enabled{background:#95f1df}
+:is(button,select,input,summary):focus-visible{outline:3px solid #ffbe6c;outline-offset:3px}
+input[type=file]{display:block;width:100%;min-width:0;max-width:100%;margin:8px 0;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+input::file-selector-button{padding:9px 14px;color:#b7deec;border-radius:6px;border:1px solid #395467;margin-right:10px}
+input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--a)}
+summary{cursor:pointer;color:#96dbdb}details{margin-top:14px}small,footer{color:var(--muted);font-size:13px}
+code{color:#d0e6f1;overflow-wrap:anywhere} .status{margin:12px 0 0;color:var(--a);overflow-wrap:anywhere}
+.error{color:#ffbb8b} [hidden]{display:none!important}
+.trials{margin:13px 0}.trials .panel button{padding:6px 12px;font-size:13px;min-height:37px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+td,th{padding:10px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+th{color:var(--muted);font-weight:500}.best{color:var(--a);font-weight:650;background:#143334}
+.meter{display:block;height:3px;background:#5797b1;margin-top:5px;border-radius:3px}.best .meter{background:var(--a)}
+footer{margin-top:14px}
+@media(max-width:680px){main{padding:18px 12px}.grid{grid-template-columns:1fr}section{padding:16px}.panel{padding:14px}header{font-size:11px}h2{font-size:18px}input[type=file]{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header><div class="identity"><svg viewBox="0 0 42 42" width="36" height="36" aria-hidden="true"><g fill="none" stroke="#72dece" stroke-width="1.6"><ellipse cx="21" cy="21" rx="18" ry="8" transform="rotate(-35 21 21)"/><circle cx="21" cy="21" r="13" stroke="#568ead"/><circle cx="21" cy="21" r="3" fill="#72dece"/><circle cx="34" cy="10" r="2.4" fill="#72dece"/></g></svg>STELLARIS　/　MULTICORE</div><span class="badge">离线运行 · 文件只在本机读取</span></header>
+<h1>给这台电脑选一套配置</h1>
+<p>适用于 Windows x64、《群星》4.6.2（9281）和上游多线程插件 v1.2.0。先用自动调度，再按同一存档的实测结果比较线程数。</p>
+<section>
+<h2><span>01</span>选择起点</h2>
+<p>保留插件对大小核、超线程和缓存拓扑的自动判断。只想快速使用时，下载这一份即可。</p>
+<div class="grid">
+<label>静置银河图极速快进上限<select id="hz"><option value="40">40 Hz · 兼顾过天和画面更新</option><option value="30">30 Hz · 偏向快速过天</option></select></label>
+<label>插件内存分配器<select id="alloc"><option value="0">关闭 · 先沿用游戏分配方式</option><option value="1">开启 · 另行测试稳定性</option></select></label>
+</div>
+<p id="baseHint"></p>
+<div class="row"><button type="button" class="primary" id="baseDownload">下载自动调度 INI</button><small>只生成配置文件，游戏目录保持原样</small></div>
+<details><summary>怎样安装、记录结果和恢复</summary>
+<p>先退出游戏。备份现有插件和 INI 到游戏目录外。需要已安装上游 Windows x64 v1.2.0 的 <code>version.dll</code>。如果该文件属于其他工具，请先核对来源。只把一份配置命名为 <code>stellaris_mt.ini</code>，放在 <code>stellaris.exe</code> 旁。检查下载文件名是否被浏览器加了数字。</p>
+<p>添加启动参数 <code>-gamestatetimer</code>，每次重新启动、加载相同存档，使用相同视角、速度、模组和设置，不操作镜头，尽量避免弹窗暂停和自动存档。建议从月初起跑满 9 个月，退出后分别保存游戏目录的 <code>stellaris_mt.log</code> 和文档目录中 <code>Paradox Interactive/Stellaris/logs/gametimer_*.tsv</code>。测试结束后移除启动参数，按需恢复备份。</p>
+<p>遇到异常先恢复旧配置。若安装过其他内存优化工具，检查是否同时启用。分配器开启的短测曾发生启动闪退，原因未确定。游戏或插件版本改变后应重新测试。</p></details>
+</section>
+<section><h2><span>02</span>读取自动调度日志</h2>
+<p>选择刚才那份自动配置启动后生成的日志。请勿导入已手动指定工作线程数的配置日志。助手只对实际启用的辅助线程池生成减半对照，最少保留两条线程。</p>
+<label class="panel">stellaris_mt.log<input id="log" type="file" accept=".log,.txt"></label>
+<div id="machine" role="status" class="status"></div>
+</section>
+<section><h2><span>03</span>比较同档计时</h2>
+<p id="placeholder">导入日志后即可下载候选配置，再分组选择计时文件。</p>
+<div id="active" hidden>
+<p>挑一两套候选，与原配置按正序再倒序各测一次，未测试的组留空。每组一次选中至少两份 TSV。跳过起始月份和次月，再取共有的 3 至 6 个整月。只比较模拟耗时，不测画面帧率。</p>
+<div class="grid trials" id="trials"></div>
+<label><input id="same" type="checkbox"> 我已核对同一存档、相同运行条件和各组的线程数，所选轮次均无中途暂停</label>
+<div class="row" style="margin-top:16px"><button id="compare" class="primary" type="button">比较并选出配置</button><button id="reset" type="button">清空计时</button></div>
+</div>
+<div id="notice" role="status" class="status"></div>
+<div id="result" hidden><div class="scroll"><table><thead><tr><th>配置</th><th>用时 ↓</th><th>速度变化</th><th>日 P99 ↓</th><th>跨月均值 ↓</th><th>最慢一天 ↓</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="decision"></p><p id="month-detail"></p><button type="button" id="winner">下载选中的 INI</button></div>
+<details><summary>助手怎样做选择</summary>
+<p>与本机的自动配置相比，平均过天速度至少提升 3%，候选中耗时最长的一轮也快于基准中最快的一轮，单日 P99 和跨月均值恶化均不超过 5%，最慢日增幅不超过 10%。通过筛选的方案中选择平均耗时最短的一个，否则保留原配置。这些门槛可帮助筛选，少量样本仍需要复测。</p>
+<p>游戏计时器的 Day 记录标明当天结束的日期，跨月取标注为 1 日的记录。每轮独立计算日 P99 后取平均，最慢一天取所有轮次中的最大值。检测到每次跨月的 10 个 Micro 记录且其用时之和与 Day 差值在 0.02 毫秒内时，会显示最后一步的平均用时。无法从计时文件判断模组或游戏设置是否一致。若周期、存档或暂停情况有差异，请重新测量。</p></details>
+</section>
+<footer><span>社区配置工具 · MIT · v1.0</span><span>真机测试平台　i5-13490F / 32 GB / RTX 3060</span></footer>
+</main><script>
+// MIT. Detect malformed or discontinuous ranges instead of averaging partial runs.
+'use strict'
+function serial(date) {
+    const m = /^(\d{1,6})\.(\d{1,2})\.(\d{1,2})$/.exec(date)
+    if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 30) {
+        throw new Error('Invalid game date / 日期错误 ' + date)
+    }
+    return +m[1] * 360 + (+m[2] - 1) * 30 + +m[3] - 1
+}
+
+function analyze(text, start, end) {
+    const lo = start ? serial(start) : -1
+    const hi = end ? serial(end) : Infinity
+    if (hi <= lo) throw new Error('End must follow start / 结束日期须晚于开始日期')
+    const samples = []
+    let last
+    for (const line of text.split(/\r?\n/)) {
+        const fields = line.trim().split(/\s+/)
+        if (fields[1] !== 'Day') continue
+        const date = fields[0]
+        const tick = serial(date)
+        // A Day row at T reports the interval ending at T.
+        if (tick <= lo || tick > hi) continue
+        if (fields.length !== 3 || !/^\d+(\.\d+)?$/.test(fields[2])) {
+            throw new Error('Invalid Day value / 计时值异常 ' + date)
+        }
+        const ms = +fields[2] * 1000
+        if (!Number.isFinite(ms) || (last !== undefined && tick !== last + 1)) {
+            throw new Error('Invalid or non-contiguous days / 缺日、重复或数据异常 ' + date)
+        }
+        samples.push({date, ms})
+        last = tick
+    }
+    if (!samples.length || (start && serial(samples[0].date) !== lo + 1) || (end && last !== hi)) {
+        throw new Error('Incomplete range / 日期范围不完整，请检查记录首尾')
+    }
+    const n = samples.length
+    const sorted = samples.map(s => s.ms).sort((a,b) => a - b)
+    const pct = p => sorted[Math.ceil(n * p) - 1]
+    const seconds = sorted.reduce((sum,x) => sum+x, 0) / 1000
+    if (!(seconds > 0 && Number.isFinite(seconds))) throw new Error('No valid elapsed time')
+    const worst = samples.find(x => x.ms === sorted[n-1])
+    return {
+        days:n, seconds, daysPerSecond:n/seconds,
+        p50:pct(.50), p95:pct(.95), p99:pct(.99), peak:worst.ms, peakRecord:worst.date,
+        over1000:sorted.filter(ms => ms > 1000).length,
+        first:samples[0].date, last:samples[n-1].date,
+        samples
+    }
+}
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {serial, analyze}
+    if (require.main === module) {
+        const fs = require('node:fs')
+        const [start,end,...files] = process.argv.slice(2)
+        if (!files.length) throw new Error('node game-time.js START END FILE.tsv [FILE2.tsv ...]')
+        for (const path of files) {
+            const {samples, ...summary} = analyze(fs.readFileSync(path,'utf8'),start,end)
+            console.log(JSON.stringify(summary))
+        }
+    }
+}
+
+;
+// MIT. All input is local. Interpret a single TMTS 1.2.0 startup and real game-timer TSVs.
+'use strict'
+const MultiCore = (() => {
+    const timing = typeof module !== 'undefined' ? require('../game-time.js') : {serial, analyze}
+    const poolKeys = ['OPT_DAILY_THREADS', 'OPT_S4_DAILY_THREADS', 'OPT_S5_DAILY_THREADS', 'OPT_S6_RENDER_THREADS']
+    const poolNames = ['daily','s4_daily','s5_daily','s6_render']
+    const mean = a => a.reduce((s,x) => s + x, 0) / a.length
+    function ensure(value, message) {
+        if (!value) throw new Error(message)
+    }
+    function readLog(text) {
+        ensure(typeof text === 'string' && text.length < 8 * 1024 * 1024, '日志为空或过大 / Check log size')
+        const sessions = [...text.matchAll(/\bstellaris_mt v([^\s]+) initialized/g)]
+        ensure(sessions.length === 1 && sessions[0][1] === '1.2.0' && /TARGET: [^\r\n]*v4\.6\.2 \(9281\)/.test(text),
+            '需要一次 v1.2.0 + 群星 4.6.2 (9281) 的启动日志 / Wrong or mixed versions')
+        ensure(/CONFIG: loaded 25 keys [^\r\n]*skipped_env=0, dup_overridden=0, ignored=0\b/.test(text),
+            '请用未改动的自动方案启动，检查重复键和环境变量 / Expected stock 25-key Auto preset')
+        const hardware = text.match(/\bphysical=(\d+) logical=(\d+)\b/)
+        ensure(hardware && +hardware[1] >= 2 && +hardware[2] >= +hardware[1] && +hardware[2] <= 4096,
+            '没有有效的核心信息 / Invalid topology')
+        const modules = new Map()
+        for (const m of text.matchAll(/\bOPT MODULE\s+(\w+)\s+enabled=(\d) installed=(\d) hooks_ok=(\d+) hooks_failed=(\d+)\s*\|([^\n\r]*)/g)) {
+            ensure(!modules.has(m[1]) && m[2] === m[3] && +m[5] === 0, '有重复或失败的模块 / Module failed or repeated')
+            modules.set(m[1], {on:m[2] === '1', summary:m[6]})
+        }
+        const number = (id, pattern) => {
+            const mod = modules.get(id)
+            const match = mod && mod.on && mod.summary.match(pattern)
+            ensure(match, '缺少已启用的模块 / Check module ' + id)
+            return +match[1]
+        }
+        const workers = number('scheduler', /\bsmt=(\d+)\(auto=1\b/)
+        ensure(workers > 0 && /\baffinity=1\b/.test(modules.get('scheduler').summary) && modules.has('allocator'),
+            '请先运行自动调度配置 / Use a stock Auto preset first')
+        const counts = poolNames.map(id => number(id, /\b(?:threads|thr)=(\d+)\b/))
+        ensure(counts.every(n => n > 0 && n <= 32), '线程池数据超出范围 / Unexpected pool size')
+        const hz = number('s6_render', /\bfast_hz=(-?\d+)\b/)
+        const allocator = modules.get('allocator').on
+        return {physical:+hardware[1],logical:+hardware[2],workers,counts,hz,allocator}
+    }
+
+    // Limit only the measured auxiliary pools. Keep the topology-aware scheduler enabled.
+    function plan(log) {
+        const candidates = [{id:'A', pools:[...log.counts], changes:[]}]
+        const ids = new Set([log.counts.join()])
+        for (const [id, indexes] of [['R',[3]],['D',[0,1,2]],['B',[0,1,2,3]]]) {
+            const pools = [...log.counts], changes = []
+            for (const i of indexes) {
+                if (pools[i] < 4) continue
+                const cap = Math.min(8, Math.ceil(pools[i] / 2))
+                pools[i] = cap
+                changes.push([poolKeys[i],cap])
+            }
+            if (!ids.has(pools.join())) {
+                ids.add(pools.join())
+                candidates.push({id,pools,changes})
+            }
+        }
+        return candidates
+    }
+    function configure(template, candidate) {
+        ensure(/^MTS_SMT_THREADS\s*=\s*0\b/m.test(template) && /^MTS_OPT_AFFINITY\s*=\s*1\b/m.test(template),
+            '请用自动调度模板 / Auto template required')
+        let ini = template
+        for (const [key,value] of candidate.changes) {
+            ensure(poolKeys.includes(key) && Number.isInteger(value) && value >= 2 && value <= 8,
+                '无效的试验参数 / Invalid parameter')
+            const token = new RegExp('^# MTS_' + key + '[ \\t]*=[ \\t]*8\\b', 'gm')
+            ensure((ini.match(token) || []).length === 1 && !new RegExp('^MTS_'+key+'\\s*=', 'm').test(ini),
+                '模板不匹配 / Template mismatch')
+            ini = ini.replace(token, 'MTS_' + key + ' = ' + value)
+        }
+        return ini
+    }
+    function formatDate(day) {
+        const m = Math.floor(day / 30) % 12 + 1
+        return Math.floor(day / 360) + '.' + String(m).padStart(2,'0') + '.' + String(day % 30 + 1).padStart(2,'0')
+    }
+    function readTiming(text) {
+        ensure(typeof text === 'string' && text.length > 0 && text.length <= 16*1024*1024, '计时文件为空或超过 16 MiB / Bad size')
+        const run = timing.analyze(text)
+        ensure(run.samples.every(x => x.ms >= 0.001 && x.ms <= 3600000), '存在零耗时或无效记录 / Invalid duration')
+        // Only use the last sub-step when all ten Micro values reconcile with their Day.
+        const closing = []
+        let micros = []
+        for (const line of text.split(/\r?\n/)) {
+            const cols = line.trim().split(/\s+/)
+            if (cols[1] === 'Micro') {
+                if (micros.length <= 10) micros.push(cols.length===3 && /^\d+(\.\d+)?$/.test(cols[2]) ? Number(cols[2])*1000 : NaN)
+            } else if (cols[1] === 'Day') {
+                const sum = micros.reduce((s,x)=>s+x,0)
+                const ok = micros.length===10 && Math.abs(sum - Number(cols[2])*1000)<=0.02
+                closing.push(ok ? micros[9] : null)
+                micros = []
+            }
+        }
+        return {first:timing.serial(run.first)-1, last:timing.serial(run.last), days:run.samples.map(x => x.ms), closing}
+    }
+    function summarize(run,start,days) {
+        const data = run.days.slice(start-run.first,start-run.first+days)
+        ensure(data.length === days && data.every(x=>Number.isFinite(x) && x>0), '计时不完整 / Incomplete timing')
+        const seconds = data.reduce((a,b)=>a+b,0)/1000
+        ensure(Number.isFinite(seconds) && seconds>0, '无效用时 / Invalid time')
+        const monthly = data.filter((_,i)=>(start+i+1)%30 === 0)
+        const last = []
+        for(let i=29;i<days;i+=30) last.push(run.closing[start-run.first+i])
+        const lastStep = last.every(Number.isFinite) ? mean(last) : null
+        const sorted = [...data].sort((a,b)=>a-b)
+        return {seconds, p99:sorted[Math.ceil(data.length*.99)-1], month:mean(monthly), peak:sorted.at(-1),lastStep}
+    }
+
+    // Use a common set of complete months, requiring the same first recorded date.
+    // Prefer no change when a faster average comes with a larger tail or inconsistent replicates.
+    function compare(groups, warmupMonths=2, maxDays=180) {
+        const keys = Object.keys(groups)
+        ensure(keys.length>=2 && keys.includes('A') && keys.every(k=>['A','R','D','B'].includes(k)),
+            '至少选择原配置和一个候选 / Add baseline A and one candidate')
+        ensure(Number.isInteger(warmupMonths) && warmupMonths>=1 && Number.isInteger(maxDays) && maxDays>=90 && maxDays%30===0, '日期设置错误 / Date range')
+        const n = groups.A.length
+        ensure(n>=2 && keys.every(k=>groups[k].length===n), '每组至少两轮，轮数须相同 / Use equal groups of two or more')
+        const all = Object.values(groups).flat(), first = all[0].first
+        ensure(all.every(run=>run.first === first), '起始日期不一致 / Start dates differ')
+        const start = (Math.floor(first/30)+warmupMonths)*30
+        const end = Math.min(start+maxDays,...all.map(run=>Math.floor(run.last/30)*30))
+        const days = end-start
+        ensure(days >= 90, '共同区间不足三个月，请多跑几个月 / Need three full months after warmup')
+        const seen = new Set()
+        const rows = keys.map(id=>{
+            const data = groups[id].map(run=>{
+                const signature = run.days.slice(start-first,end-first).join(',')
+                ensure(!seen.has(signature), '计时内容重复，请勿重复使用同一轮 / Duplicate timing data')
+                seen.add(signature)
+                return summarize(run,start,days)
+            })
+            const average = key => mean(data.map(r=>r[key]))
+            const lastStep = data.every(x=>x.lastStep!==null) ? average('lastStep') : null
+            return {id,data,lastStep,seconds:average('seconds'),p99:average('p99'),month:average('month'),peak:Math.max(...data.map(x=>x.peak))}
+        })
+        const base = rows.find(x=>x.id==='A')
+        for (const r of rows) {
+            r.gain = 100*(base.seconds/r.seconds-1)
+            r.tail = 100*(r.p99/base.p99-1)
+            r.boundary = 100*(r.month/base.month-1)
+            // Require non-overlapping time ranges. This is a screen, not a significance test.
+            const spread = values => values.map(x=>x.seconds)
+            r.clear = Math.max(...spread(r.data)) < Math.min(...spread(base.data))
+            r.accepted = r.clear && r.gain>=3 && r.tail<=5 && r.boundary<=5 && r.peak<=base.peak*1.10
+        }
+        const best = rows.filter(r=>r.accepted).sort((a,b)=>a.seconds-b.seconds || a.p99-b.p99)[0] || base
+        return {start:formatDate(start),end:formatDate(end),days,rounds:n,rows,best:best.id}
+    }
+    return {readLog, plan, configure, readTiming, compare, formatDate}
+})()
+if (typeof module !== 'undefined') module.exports = MultiCore
+
+;
+const templates = {"E":"# ==============================================================================\n# stellaris_mt.ini - Universal Config for Stellaris v4.6.2 (9281) & v3.14.1592653 (b9c5)\n# ==============================================================================\n# HOW TO USE:\n#   1. Copy `stellaris_mt.dll` next to `stellaris.exe` and rename it to `version.dll`.\n#   2. Copy this file next to `version.dll` and rename it to `stellaris_mt.ini`.\n#   3. Zero manual CPU preset selection required: `MTS_SMT_THREADS = 0` (auto),\n#      `MTS_OPT_AFFINITY = 1`, and `MTS_OPT_ZEN_SPIN = 1` automatically detect and\n#      auto-tune AMD Single/Dual-CCD X3D, Symmetric Dual-CCD Ryzen 9, Intel Hybrid\n#      P+E (12th-15th Gen / Core Ultra), and Homogeneous Intel/AMD CPUs out of the box.\n#      (Optional manual override presets remain available further below.)\n#   4. Launch Stellaris normally from Steam or the Paradox Launcher.\n#      (`version.dll` auto-detects v4.6.2 `9281` and v3.14.1592653 `b9c5` at startup,\n#       and runs as a zero-hook pass-through proxy on any unrecognized binary.)\n#\n# PRECEDENCE RULE:\n#   - Any `MTS_*` environment variable set before launching `stellaris.exe`\n#     ALWAYS overrides the corresponding key in `stellaris_mt.ini`.\n#   - Later duplicate keys in this file override earlier lines in this file.\n#   - Comments start with `#` or `;`, and `[section]` headers are ignored.\n#   - If `stellaris_mt.ini` is removed (and no `MTS_*` env vars are set),\n#     `version.dll` runs as a zero-overhead pass-through proxy.\n# ==============================================================================\n\n\n# ------------------------------------------------------------------------------\n# UNIVERSAL AUTO-TUNED DEFAULT (Works Out-of-the-Box on ALL AMD & Intel CPUs):\n#   - 8C Single-CCD AMD X3D (5800X3D/7800X3D/9800X3D) : auto 12T on V-Cache CCD0\n#   - Asymmetric Dual-CCD X3D (7950X3D/9950X3D/7900X3D): auto 16T/12T on CCD0 + CCD1 BelowNormal\n#   - Symmetric Dual-CCD Non-X3D (9900X / 9950X)       : auto 16T/20T unpinned + CCD1 BelowNormal\n#   - Intel Hybrid P+E (13600K / 14700HX / 14900K / Core Ultra 265K/270K/285K):\n#       auto 14-16T (P-core CpuSets + OS Thread Director overflow + E-core BelowNormal;\n#       Zen spin inflation automatically disabled on non-AMD CPUs)\n#   - Homogeneous Single-L3 Intel/AMD (10400F / 7700X) : auto 9T/12T (1.5x physical cores)\n# ------------------------------------------------------------------------------\n[core_stage3a]\nMTS_OPT_DISTMATRIX = 1     # 10x-88x faster save load (parallel all-pairs galactic distance matrix)\nMTS_OPT_ALLOCATOR  = 0     # Microsoft mimalloc v2.2.7 L3-preserving thread-local allocator\nMTS_OPT_WAKEFIX    = 1     # Eliminate Clausewitz wake storms (v4.6.2 WaitGroup + v3.14 lock-free MPMC CPdxTaskPool)\nMTS_OPT_TASKSLAB   = 1     # Lock-free per-thread task slab / CTask recycler\nMTS_OPT_AFFINITY   = 1     # Auto topology placement: X3D CCD0/CCD1, Symmetric Dual-CCD, or Hybrid P-core/E-core CpuSets\nMTS_OPT_ZEN_SPIN   = 1     # 1 = auto (active on AMD Zen; auto-disabled on Intel/non-AMD; 2 = force on all; 0 = off)\nMTS_OPT_TTAS       = 1     # Test-and-Test-and-Set patches for hot RW-spinlocks\nMTS_SMT_THREADS    = 0     # 0 = auto-detect sweet spot per CPU topology (set 4..60 to override manually)\n\n[simulation_stage3b]\nMTS_OPT_AI         = 1     # UpdateAI: L2 sparse CSR + Bidir/Resumable Dijkstra (no 512 cap), LPT + tpt=1 freeze shield, TLS fix\nMTS_OPT_DAILY      = 1     # DailyUpdate: sector BFS, parallel ship recalc, AVX2 mod scan, access cache\nMTS_OPT_MICRO      = 1     # MicroUpdate: parallel ShipMicroSerial, sin LUT, zero-copy ship batches, aura/map\n\n[simulation_stage4]\nMTS_OPT_S4_DAILY   = 1     # Stage 4 Daily: parallel any_relation, empty-bucket skip, sensor/vis, sector cache, AVX2 ship regen\nMTS_OPT_S4_MICRO   = 1     # Stage 4 Micro: 8T FleetMove + zero-write stationary, parallel Aura+Murmur3, O(1) counter-PRNG, Combat/Hangar\nMTS_OPT_S4_AI      = 1     # Stage 4 AI/Monthly/Triggers: sentinel spin-storm fix, resumable pathing, fleet sort, NPlanetJobs, CTrigger AST + UAF guard\n\n[simulation_stage5]\nMTS_OPT_S5_DAILY   = 1     # Stage 5 Daily: empty DelayedEvents, fused CalcRegenAll/CalcPower+HSA, FleetPar LPT, zero-RFO CModifier, Cloak/S5A7/S5A8 64-fleet midtick\n\n[simulation_stage7]\nMTS_OPT_S7_MONTHLY  = 1    # Stage 7A Monthly/Borders: O(1) species dedup, PopGroup flat hash, 128-bit ethic interner, defense-army fast skip + 1024-bit ordinal bitset, 2-stage OCC parallel colony precompute, Multi-Source CSR border table\nMTS_OPT_S7_INTERIOR = 1    # Stage 7B AI Interior Minister: O(N+E) civilian-ship reachable BFS (eliminates 6000x clique merge sorts) + tooltip-free AI building prechecks\nMTS_OPT_S7_POPMOD   = 1    # Stage 7D CPopGroup Modifiers: AVX2+prefetch 256B CModifier clone, fused devirt children release, leaf MarkDirty fast-skip + AVX2 mask cache\n\n[simulation_stage8]\nMTS_OPT_S8_DAILY    = 1    # Stage 8 DailyUpdate Overhaul: demand-driven lazy CPopGroup tooltip m_Children + leaf skips, CFleet::DailyUpdateSerial & CAutoFleetOrder fast-gates, CPopGroup::DailyUpdateSerial & PrePass2 fast-paths, CCosmicStormManager & Visibility Pass 6\n\n[simulation_stage9]\nMTS_OPT_S9_COMBAT   = 1    # Stage 9 Massive Fleet Combat & 3D Battle Overhaul: Phase-4 target-cache dedup + parallel primary scoring, L2-resident 64B weapon target hot-table, _mul128 fixed-point damage & AVX2 modifier kernels, frozen-subtick 3D MidTickRender dedup + O(N) trail/shield-hit compaction\n\n[v314_circinus]\n# Automatically active ONLY on Stellaris v3.14.1592653 (b9c5); safely ignored on v4.6.2 (9281):\nMTS_OPT_V314_POPS  = 1     # Pre-4.0 CPop/CJobType job-slot & weight deduplication + AVX2 housing/political-power\nMTS_OPT_V314_TRADE = 1     # Physical starbase CTradeRouteManager bounded BFS & trade-route pathfinding\n\n[render_stage6]\r\nMTS_RENDER_FAST_HZ = 30\nMTS_OPT_S6_RENDER  = 1     # Stage 6+6.5 Render: 8T Per-Parent Mirror CollectRenderObjects, zero-alloc CullIcons, 8T HandleInput filter, O(N) GalIcons+viewport gate, cached GetDoubleClickTime, minimized skip, smooth zoom/system-entry\n# Smart Galaxy-Map fast-forward render pacing (default: unset = unthrottled native FPS):\n#   30 = cap idle stationary Galaxy-Map Fastest speed to 30 Hz; auto-restores full native 60-240 FPS in solar-system combat, pause, Slow/Normal, camera move, or any input!\n# MTS_RENDER_FAST_HZ = 30\n# Smooth interactive zoom/pan/system-entry frame budget (default: 1 when MTS_OPT_S6_RENDER=1; set to 0 for unthrottled tick pacing during camera movement):\n# MTS_RENDER_SMOOTH_INTERACT = 1\n\n[logging]\n# Writes startup status, CPU topology, and hook verification to the Stellaris folder.\n# Leave blank or comment out to disable logging completely.\nMTS_MT_LOG         = stellaris_mt.log\n# Built-in VirtualQuery + Commit Charge (PrivateUsage) diagnostic snapshots in stellaris_mt.log:\n#   1 = log system commit headroom, VirtualQuery MEM_COMMIT breakdown, and per-module slabs at startup/periodic/shutdown\n# MTS_MEM_DIAG              = 1\n# MTS_MEM_DIAG_INTERVAL_SEC = 30\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE A: Dual-CCD AMD 3D V-Cache\n#   Ryzen 9 7950X3D / 9950X3D (16C / 32T: asymmetric 96 MB V-Cache CCD0 + 32 MB CCD1)\n#\n#   Already auto-detected out of the box (`MTS_SMT_THREADS = 0` selects 16 on 8C\n#   V-Cache CCD0 and offloads 8 BelowNormal workers to CCD1). Uncomment below only\n#   if you want to enforce strict hard affinity (`SetThreadAffinityMask`) or cap\n#   CCD0 simulation threads lower (e.g. 12..14).\n# ------------------------------------------------------------------------------\n# [preset_dual_ccd_x3d]\n# MTS_OPT_AFFINITY    = 1\n# MTS_STRICT_AFFINITY = 0   # Set to 1 if Windows scheduler still spills sim workers onto CCD1\n# MTS_OPT_ZEN_SPIN    = 1\n# MTS_SMT_THREADS     = 14  # Manual override (auto default is 16 on 7950X3D/9950X3D, 12 on 7900X3D)\n# MTS_BELOWNORMAL_MAX = 8   # Uses CCD1 cores for BelowNormal background jobs\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE B: Dual-CCD Non-X3D AMD Ryzen 9\n#   Ryzen 9 5900X / 7900X / 9900X (12C / 24T: 2 x 6C CCDs)\n#   Ryzen 9 5950X / 7950X / 9950X / 8945HX (16C / 32T: 2 x 8C CCDs)\n#\n#   Already auto-detected out of the box (`MTS_SMT_THREADS = 0` selects 16 on 12C\n#   and 20 on 16C, leaving Main + Normal unpinned across both CCDs and offloading\n#   BelowNormal to CCD1). Uncomment below only for custom thread counts or CCD0 pin.\n# ------------------------------------------------------------------------------\n# [preset_dual_ccd_non_x3d]\n# MTS_OPT_AFFINITY      = 1\n# MTS_SYMMETRIC_CCD_PIN = 0 # Set to 1 only if you explicitly want CCD0 pinning on non-X3D\n# MTS_OPT_ZEN_SPIN      = 1\n# MTS_SMT_THREADS       = 16  # Manual override (auto default is 16 on 12C, 20 on 16C)\n# MTS_BELOWNORMAL_MAX   = 6   # Auto default is 6 on 12C, 8 on 16C\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE C: Intel Hybrid P+E / Core Ultra / Non-AMD Multi-Core\n#   Core i5-13600K / i7-14700HX / i9-14900K / Core Ultra 7 265K / 270K Plus / 9 285K\n#\n#   Already auto-detected out of the box (`EfficiencyClass` soft-assigns Main +\n#   AboveNormal + P-capacity Normal workers to P-cores, leaves overflow Normal\n#   workers unpinned for Windows Thread Director, offloads 4..8 BelowNormal workers\n#   to E-cores @ BELOW_NORMAL, and disables Zen spin inflation). Uncomment below\n#   only if you want 100% OS-unmanaged placement (`MTS_OPT_AFFINITY = 0`) or a\n#   manual thread count override.\n# ------------------------------------------------------------------------------\n# [preset_intel_hybrid]\n# MTS_OPT_AFFINITY    = 1   # Set to 0 to disable P/E CpuSets steering completely\n# MTS_OPT_ZEN_SPIN    = 0   # 1 (auto) already disables Zen spin on non-AMD; 2 forces it on\n# MTS_SMT_THREADS     = 16  # Manual override (auto default: 14 on 13600K/265K, 16 on 14700HX/14900K/270K/285K)\n# MTS_BELOWNORMAL_MAX = 8\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE D: Low-Memory / 16 GB RAM + Heavy Modpacks (40+ Mods)\n#   Use on 16 GB RAM PCs/laptops running large Workshop modpacks (or alongside WSL2)\n#   to minimize Windows Commit Charge (Event 2004 / 0xE0D11001) while keeping all\n#   algorithmic, CSR pathfinding, scheduler, and parallel speedups active.\n#   (Also ensure Windows pagefile is >= 24-32 GB when loading 40+ mods on 16 GB RAM.)\n# ------------------------------------------------------------------------------\n# [preset_low_memory_16gb]\n# MTS_LOW_MEM_MODE    = 1   # Disables mimalloc 32 MiB per-thread segments & caps helper pools to \u003c= 4T\n# MTS_BELOWNORMAL_MAX = 2   # Caps background BelowNormal workers\n# MTS_MEM_DIAG        = 1   # Logs VirtualQuery & Commit Charge headroom to stellaris_mt.log\n\n\n# ==============================================================================\n# OPTIONAL / ADVANCED TUNING KNOBS\n# ==============================================================================\n[optional_tuning]\n# Mid-tick frame render pacing during Fastest speed (default: unset = vanilla render):\n#   15 = cap mid-tick renders to 15 Hz (~16-20% faster tick rate while keeping smooth camera/UI)\n#    0 = skip mid-tick renders entirely (maximum simulation speed on Fastest; full FPS when paused)\n# MTS_MIDTICK_RENDER_HZ = 15\n\n# mimalloc commit & purge tuning (commit-safe demand-commit + MEM_DECOMMIT is active by default):\n# MTS_ALLOC_PURGE_DELAY      = 2000  # Purge delay in ms (auto 500 ms on \u003c= 18 GB RAM hosts)\n# MTS_ALLOC_EAGER_COMMIT     = 0     # 0 = demand-commit 64 KiB pages (prevents +4-6 GB untouched MEM_COMMIT); 1 = eager 32 MiB segments\n# MTS_ALLOC_PURGE_DECOMMITS  = 1     # 1 = MEM_DECOMMIT releases Windows Commit Charge; 0 = MEM_RESET only\n# MTS_ALLOC_ARENA_RESERVE_MB = 512   # Arena reservation chunk size in MiB (auto 256 MiB on \u003c= 18 GB RAM hosts)\n# MTS_LOW_MEM_MODE           = 0     # 1 = low-memory mode (native heap + \u003c= 4T helper pools for 16 GB RAM + 40+ mods)\n\n# Override worker thread counts for individual parallel helper pools (default: auto from CPU)\n# MTS_DISTMATRIX_THREADS   = 12\n# MTS_OPT_DAILY_THREADS    = 8\n# MTS_MICRO_THREADS        = 8\n# MTS_OPT_S4_DAILY_THREADS = 8\n# MTS_S4_MICRO_THREADS     = 8\n# MTS_OPT_S5_DAILY_THREADS = 8\n\n# Scheduler / dual-CCD / priority tuning overrides:\n# MTS_SYMMETRIC_CCD_PIN     = 0   # 1 = pin Normal workers to CCD0 even on non-X3D Dual-CCD Ryzen 9\n# MTS_BELOWNORMAL_LOWEST    = 0   # 1 = demote BelowNormal workers to THREAD_PRIORITY_LOWEST (-2) on single-CCD\n\n# Individual sub-feature troubleshooting toggles (all default to 1 when parent MTS_OPT_*=1, unless noted):\n# MTS_OPT_AI_BYPASSDIST      = 1\n# MTS_OPT_AI_LPT             = 1\n# MTS_OPT_AI_OPINIONTLS      = 1\n# MTS_OPT_DAILY_SECTOR       = 1\n# MTS_OPT_DAILY_SHIP         = 1\n# MTS_OPT_DAILY_MODAVX2      = 1\n# MTS_OPT_DAILY_MODMTX       = 1   # v3.14 CModifierNode mutex fast-path\n# MTS_OPT_DAILY_ACCESS       = 1\n# MTS_OPT_DAILY_FOCUS        = 1\n# MTS_OPT_MICRO_SHIPSERIAL   = 1\n# MTS_OPT_MICRO_MOVE         = 1\n# MTS_OPT_MICRO_FORMSNAP     = 1\n# MTS_OPT_MICRO_SERIALPOST   = 1\n# MTS_OPT_MICRO_SHIPPAR      = 1\n# MTS_OPT_MICRO_MAP          = 1\n# MTS_OPT_MICRO_AURA         = 1\n# MTS_OPT_S4_DAILY_ANYREL    = 1\n# MTS_OPT_S4_DAILY_MODNODE   = 1\n# MTS_OPT_S4_DAILY_SENSOR    = 1\n# MTS_OPT_S4_DAILY_FLEET     = 1\n# MTS_OPT_S4_DAILY_SECTOR    = 1\n# MTS_OPT_S4_DAILY_SHIPREGEN = 1\n# MTS_OPT_S4_MICRO_FLEETMOVE = 1\n# MTS_OPT_S4_MICRO_AURA      = 1\n# MTS_OPT_S4_MICRO_SHIPPTR   = 1\n# MTS_OPT_S4_MICRO_SHIPPAR   = 1\n# MTS_OPT_S4_MICRO_COMBAT    = 1\n# MTS_OPT_S4_MICRO_HANGAR    = 1\n# MTS_OPT_S4_MICRO_SECTION   = 1\n# MTS_OPT_S4_AI_SENTINEL     = 1\n# MTS_OPT_S4_AI_SAFEPATH     = 1\n# MTS_OPT_S4_AI_FLEETPATH    = 1\n# MTS_OPT_S4_AI_FLEETSORT    = 1\n# MTS_OPT_S4_AI_MONTHLY      = 1\n# MTS_OPT_S4_AI_TRIGGER      = 1\n# MTS_OPT_TRIGGER_UAF_GUARD  = 1   # .rdata CCompositeTrigger::CheckSynchronized UAF-child sanitizer\n# MTS_OPT_S5_DAILY_SERIAL    = 1\n# MTS_OPT_S5_DAILY_SHIPSTATS = 1\n# MTS_OPT_S5_DAILY_FLEET     = 1\n# MTS_OPT_S5_DAILY_FLEETPAR  = 1\n# MTS_OPT_S5_DAILY_MODIFIER  = 1\n# MTS_OPT_S5_DAILY_MODMERGE  = 1\n# MTS_OPT_S5_DAILY_SENSOR    = 1\n# MTS_OPT_S5_FLEET_MIDTICK   = 1   # v4.6.2 64-fleet DailyUpdateSerial mid-tick render checkpoint\n# MTS_OPT_V314_POPS_JOBMEMO  = 0   # v3.14 cross-call CPop::CalcJobWeights cache (default 0 for 100% mod parity)\n# MTS_OPT_S6_RENDER_GUI        = 1\n# MTS_OPT_S6_RENDER_GUITREE    = 1\n# MTS_OPT_S6_RENDER_CULLICONS  = 1\n# MTS_OPT_S6_RENDER_MAPICONS   = 1\n# MTS_OPT_S6_RENDER_GALICONS   = 1\n# MTS_OPT_S6_RENDER_INPUT      = 1\n# MTS_OPT_S6_RENDER_DBLCLICK   = 1\n# MTS_OPT_S6_RENDER_PACE       = 1\n# MTS_OPT_S6_RENDER_THREADS    = 8\n# MTS_RENDER_INPUT_GRACE_MS    = 500\n# MTS_RENDER_SMOOTH_MS         = 150\n# MTS_RENDER_SMOOTH_TICK_MS    = 10\n# MTS_OPT_S7_MONTHLY_SPECIES   = 1\n# MTS_OPT_S7_MONTHLY_ARMY      = 1\n# MTS_OPT_S7_MONTHLY_COLONY    = 1\n# MTS_OPT_S7_MONTHLY_BORDER    = 1\n# MTS_OPT_S7_INTERIOR_BFS      = 1\n# MTS_OPT_S7_INTERIOR_BUILDING = 1\n# MTS_OPT_S7_POPMOD_CLONE      = 1\n# MTS_OPT_S7_POPMOD_RELEASE    = 1\n# MTS_OPT_S7_POPMOD_ADDNODE    = 1\n# MTS_OPT_S8A_POPMOD_LAZY      = 1\n# MTS_OPT_S8B_FLEET_SERIAL     = 1\n# MTS_OPT_S8B_LEADER_EXP       = 1\n# MTS_OPT_S8B_BOMBARDMENT      = 1\n# MTS_OPT_S8B_FOLLOW           = 1\n# MTS_OPT_S8B_ORDERS           = 1\n# MTS_OPT_S8B_HULL_BALANCE     = 1\n# MTS_OPT_S8C_POP_DAILY        = 1\n# MTS_OPT_S8C_SERIAL           = 1\n# MTS_OPT_S8C_PREPASS2         = 1\n# MTS_OPT_S8D_STORM_VIS        = 1\n# MTS_OPT_S9A_PHASE4           = 1\n# MTS_OPT_S9B_WEAPON_TARGET    = 1\n# MTS_OPT_S9C_SHIP_DMGMATH     = 1\n# MTS_OPT_S9D_SYS3D_RENDER     = 1\n# MTS_OPT_S9D_SUBTICK_DEDUP    = 1\n","F":"# ==============================================================================\n# stellaris_mt.ini - Universal Config for Stellaris v4.6.2 (9281) & v3.14.1592653 (b9c5)\n# ==============================================================================\n# HOW TO USE:\n#   1. Copy `stellaris_mt.dll` next to `stellaris.exe` and rename it to `version.dll`.\n#   2. Copy this file next to `version.dll` and rename it to `stellaris_mt.ini`.\n#   3. Zero manual CPU preset selection required: `MTS_SMT_THREADS = 0` (auto),\n#      `MTS_OPT_AFFINITY = 1`, and `MTS_OPT_ZEN_SPIN = 1` automatically detect and\n#      auto-tune AMD Single/Dual-CCD X3D, Symmetric Dual-CCD Ryzen 9, Intel Hybrid\n#      P+E (12th-15th Gen / Core Ultra), and Homogeneous Intel/AMD CPUs out of the box.\n#      (Optional manual override presets remain available further below.)\n#   4. Launch Stellaris normally from Steam or the Paradox Launcher.\n#      (`version.dll` auto-detects v4.6.2 `9281` and v3.14.1592653 `b9c5` at startup,\n#       and runs as a zero-hook pass-through proxy on any unrecognized binary.)\n#\n# PRECEDENCE RULE:\n#   - Any `MTS_*` environment variable set before launching `stellaris.exe`\n#     ALWAYS overrides the corresponding key in `stellaris_mt.ini`.\n#   - Later duplicate keys in this file override earlier lines in this file.\n#   - Comments start with `#` or `;`, and `[section]` headers are ignored.\n#   - If `stellaris_mt.ini` is removed (and no `MTS_*` env vars are set),\n#     `version.dll` runs as a zero-overhead pass-through proxy.\n# ==============================================================================\n\n\n# ------------------------------------------------------------------------------\n# UNIVERSAL AUTO-TUNED DEFAULT (Works Out-of-the-Box on ALL AMD & Intel CPUs):\n#   - 8C Single-CCD AMD X3D (5800X3D/7800X3D/9800X3D) : auto 12T on V-Cache CCD0\n#   - Asymmetric Dual-CCD X3D (7950X3D/9950X3D/7900X3D): auto 16T/12T on CCD0 + CCD1 BelowNormal\n#   - Symmetric Dual-CCD Non-X3D (9900X / 9950X)       : auto 16T/20T unpinned + CCD1 BelowNormal\n#   - Intel Hybrid P+E (13600K / 14700HX / 14900K / Core Ultra 265K/270K/285K):\n#       auto 14-16T (P-core CpuSets + OS Thread Director overflow + E-core BelowNormal;\n#       Zen spin inflation automatically disabled on non-AMD CPUs)\n#   - Homogeneous Single-L3 Intel/AMD (10400F / 7700X) : auto 9T/12T (1.5x physical cores)\n# ------------------------------------------------------------------------------\n[core_stage3a]\nMTS_OPT_DISTMATRIX = 1     # 10x-88x faster save load (parallel all-pairs galactic distance matrix)\nMTS_OPT_ALLOCATOR  = 1     # Microsoft mimalloc v2.2.7 L3-preserving thread-local allocator\nMTS_OPT_WAKEFIX    = 1     # Eliminate Clausewitz wake storms (v4.6.2 WaitGroup + v3.14 lock-free MPMC CPdxTaskPool)\nMTS_OPT_TASKSLAB   = 1     # Lock-free per-thread task slab / CTask recycler\nMTS_OPT_AFFINITY   = 1     # Auto topology placement: X3D CCD0/CCD1, Symmetric Dual-CCD, or Hybrid P-core/E-core CpuSets\nMTS_OPT_ZEN_SPIN   = 1     # 1 = auto (active on AMD Zen; auto-disabled on Intel/non-AMD; 2 = force on all; 0 = off)\nMTS_OPT_TTAS       = 1     # Test-and-Test-and-Set patches for hot RW-spinlocks\nMTS_SMT_THREADS    = 0     # 0 = auto-detect sweet spot per CPU topology (set 4..60 to override manually)\n\n[simulation_stage3b]\nMTS_OPT_AI         = 1     # UpdateAI: L2 sparse CSR + Bidir/Resumable Dijkstra (no 512 cap), LPT + tpt=1 freeze shield, TLS fix\nMTS_OPT_DAILY      = 1     # DailyUpdate: sector BFS, parallel ship recalc, AVX2 mod scan, access cache\nMTS_OPT_MICRO      = 1     # MicroUpdate: parallel ShipMicroSerial, sin LUT, zero-copy ship batches, aura/map\n\n[simulation_stage4]\nMTS_OPT_S4_DAILY   = 1     # Stage 4 Daily: parallel any_relation, empty-bucket skip, sensor/vis, sector cache, AVX2 ship regen\nMTS_OPT_S4_MICRO   = 1     # Stage 4 Micro: 8T FleetMove + zero-write stationary, parallel Aura+Murmur3, O(1) counter-PRNG, Combat/Hangar\nMTS_OPT_S4_AI      = 1     # Stage 4 AI/Monthly/Triggers: sentinel spin-storm fix, resumable pathing, fleet sort, NPlanetJobs, CTrigger AST + UAF guard\n\n[simulation_stage5]\nMTS_OPT_S5_DAILY   = 1     # Stage 5 Daily: empty DelayedEvents, fused CalcRegenAll/CalcPower+HSA, FleetPar LPT, zero-RFO CModifier, Cloak/S5A7/S5A8 64-fleet midtick\n\n[simulation_stage7]\nMTS_OPT_S7_MONTHLY  = 1    # Stage 7A Monthly/Borders: O(1) species dedup, PopGroup flat hash, 128-bit ethic interner, defense-army fast skip + 1024-bit ordinal bitset, 2-stage OCC parallel colony precompute, Multi-Source CSR border table\nMTS_OPT_S7_INTERIOR = 1    # Stage 7B AI Interior Minister: O(N+E) civilian-ship reachable BFS (eliminates 6000x clique merge sorts) + tooltip-free AI building prechecks\nMTS_OPT_S7_POPMOD   = 1    # Stage 7D CPopGroup Modifiers: AVX2+prefetch 256B CModifier clone, fused devirt children release, leaf MarkDirty fast-skip + AVX2 mask cache\n\n[simulation_stage8]\nMTS_OPT_S8_DAILY    = 1    # Stage 8 DailyUpdate Overhaul: demand-driven lazy CPopGroup tooltip m_Children + leaf skips, CFleet::DailyUpdateSerial & CAutoFleetOrder fast-gates, CPopGroup::DailyUpdateSerial & PrePass2 fast-paths, CCosmicStormManager & Visibility Pass 6\n\n[simulation_stage9]\nMTS_OPT_S9_COMBAT   = 1    # Stage 9 Massive Fleet Combat & 3D Battle Overhaul: Phase-4 target-cache dedup + parallel primary scoring, L2-resident 64B weapon target hot-table, _mul128 fixed-point damage & AVX2 modifier kernels, frozen-subtick 3D MidTickRender dedup + O(N) trail/shield-hit compaction\n\n[v314_circinus]\n# Automatically active ONLY on Stellaris v3.14.1592653 (b9c5); safely ignored on v4.6.2 (9281):\nMTS_OPT_V314_POPS  = 1     # Pre-4.0 CPop/CJobType job-slot & weight deduplication + AVX2 housing/political-power\nMTS_OPT_V314_TRADE = 1     # Physical starbase CTradeRouteManager bounded BFS & trade-route pathfinding\n\n[render_stage6]\r\nMTS_RENDER_FAST_HZ = 30\nMTS_OPT_S6_RENDER  = 1     # Stage 6+6.5 Render: 8T Per-Parent Mirror CollectRenderObjects, zero-alloc CullIcons, 8T HandleInput filter, O(N) GalIcons+viewport gate, cached GetDoubleClickTime, minimized skip, smooth zoom/system-entry\n# Smart Galaxy-Map fast-forward render pacing (default: unset = unthrottled native FPS):\n#   30 = cap idle stationary Galaxy-Map Fastest speed to 30 Hz; auto-restores full native 60-240 FPS in solar-system combat, pause, Slow/Normal, camera move, or any input!\n# MTS_RENDER_FAST_HZ = 30\n# Smooth interactive zoom/pan/system-entry frame budget (default: 1 when MTS_OPT_S6_RENDER=1; set to 0 for unthrottled tick pacing during camera movement):\n# MTS_RENDER_SMOOTH_INTERACT = 1\n\n[logging]\n# Writes startup status, CPU topology, and hook verification to the Stellaris folder.\n# Leave blank or comment out to disable logging completely.\nMTS_MT_LOG         = stellaris_mt.log\n# Built-in VirtualQuery + Commit Charge (PrivateUsage) diagnostic snapshots in stellaris_mt.log:\n#   1 = log system commit headroom, VirtualQuery MEM_COMMIT breakdown, and per-module slabs at startup/periodic/shutdown\n# MTS_MEM_DIAG              = 1\n# MTS_MEM_DIAG_INTERVAL_SEC = 30\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE A: Dual-CCD AMD 3D V-Cache\n#   Ryzen 9 7950X3D / 9950X3D (16C / 32T: asymmetric 96 MB V-Cache CCD0 + 32 MB CCD1)\n#\n#   Already auto-detected out of the box (`MTS_SMT_THREADS = 0` selects 16 on 8C\n#   V-Cache CCD0 and offloads 8 BelowNormal workers to CCD1). Uncomment below only\n#   if you want to enforce strict hard affinity (`SetThreadAffinityMask`) or cap\n#   CCD0 simulation threads lower (e.g. 12..14).\n# ------------------------------------------------------------------------------\n# [preset_dual_ccd_x3d]\n# MTS_OPT_AFFINITY    = 1\n# MTS_STRICT_AFFINITY = 0   # Set to 1 if Windows scheduler still spills sim workers onto CCD1\n# MTS_OPT_ZEN_SPIN    = 1\n# MTS_SMT_THREADS     = 14  # Manual override (auto default is 16 on 7950X3D/9950X3D, 12 on 7900X3D)\n# MTS_BELOWNORMAL_MAX = 8   # Uses CCD1 cores for BelowNormal background jobs\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE B: Dual-CCD Non-X3D AMD Ryzen 9\n#   Ryzen 9 5900X / 7900X / 9900X (12C / 24T: 2 x 6C CCDs)\n#   Ryzen 9 5950X / 7950X / 9950X / 8945HX (16C / 32T: 2 x 8C CCDs)\n#\n#   Already auto-detected out of the box (`MTS_SMT_THREADS = 0` selects 16 on 12C\n#   and 20 on 16C, leaving Main + Normal unpinned across both CCDs and offloading\n#   BelowNormal to CCD1). Uncomment below only for custom thread counts or CCD0 pin.\n# ------------------------------------------------------------------------------\n# [preset_dual_ccd_non_x3d]\n# MTS_OPT_AFFINITY      = 1\n# MTS_SYMMETRIC_CCD_PIN = 0 # Set to 1 only if you explicitly want CCD0 pinning on non-X3D\n# MTS_OPT_ZEN_SPIN      = 1\n# MTS_SMT_THREADS       = 16  # Manual override (auto default is 16 on 12C, 20 on 16C)\n# MTS_BELOWNORMAL_MAX   = 6   # Auto default is 6 on 12C, 8 on 16C\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE C: Intel Hybrid P+E / Core Ultra / Non-AMD Multi-Core\n#   Core i5-13600K / i7-14700HX / i9-14900K / Core Ultra 7 265K / 270K Plus / 9 285K\n#\n#   Already auto-detected out of the box (`EfficiencyClass` soft-assigns Main +\n#   AboveNormal + P-capacity Normal workers to P-cores, leaves overflow Normal\n#   workers unpinned for Windows Thread Director, offloads 4..8 BelowNormal workers\n#   to E-cores @ BELOW_NORMAL, and disables Zen spin inflation). Uncomment below\n#   only if you want 100% OS-unmanaged placement (`MTS_OPT_AFFINITY = 0`) or a\n#   manual thread count override.\n# ------------------------------------------------------------------------------\n# [preset_intel_hybrid]\n# MTS_OPT_AFFINITY    = 1   # Set to 0 to disable P/E CpuSets steering completely\n# MTS_OPT_ZEN_SPIN    = 0   # 1 (auto) already disables Zen spin on non-AMD; 2 forces it on\n# MTS_SMT_THREADS     = 16  # Manual override (auto default: 14 on 13600K/265K, 16 on 14700HX/14900K/270K/285K)\n# MTS_BELOWNORMAL_MAX = 8\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE D: Low-Memory / 16 GB RAM + Heavy Modpacks (40+ Mods)\n#   Use on 16 GB RAM PCs/laptops running large Workshop modpacks (or alongside WSL2)\n#   to minimize Windows Commit Charge (Event 2004 / 0xE0D11001) while keeping all\n#   algorithmic, CSR pathfinding, scheduler, and parallel speedups active.\n#   (Also ensure Windows pagefile is >= 24-32 GB when loading 40+ mods on 16 GB RAM.)\n# ------------------------------------------------------------------------------\n# [preset_low_memory_16gb]\n# MTS_LOW_MEM_MODE    = 1   # Disables mimalloc 32 MiB per-thread segments & caps helper pools to \u003c= 4T\n# MTS_BELOWNORMAL_MAX = 2   # Caps background BelowNormal workers\n# MTS_MEM_DIAG        = 1   # Logs VirtualQuery & Commit Charge headroom to stellaris_mt.log\n\n\n# ==============================================================================\n# OPTIONAL / ADVANCED TUNING KNOBS\n# ==============================================================================\n[optional_tuning]\n# Mid-tick frame render pacing during Fastest speed (default: unset = vanilla render):\n#   15 = cap mid-tick renders to 15 Hz (~16-20% faster tick rate while keeping smooth camera/UI)\n#    0 = skip mid-tick renders entirely (maximum simulation speed on Fastest; full FPS when paused)\n# MTS_MIDTICK_RENDER_HZ = 15\n\n# mimalloc commit & purge tuning (commit-safe demand-commit + MEM_DECOMMIT is active by default):\n# MTS_ALLOC_PURGE_DELAY      = 2000  # Purge delay in ms (auto 500 ms on \u003c= 18 GB RAM hosts)\n# MTS_ALLOC_EAGER_COMMIT     = 0     # 0 = demand-commit 64 KiB pages (prevents +4-6 GB untouched MEM_COMMIT); 1 = eager 32 MiB segments\n# MTS_ALLOC_PURGE_DECOMMITS  = 1     # 1 = MEM_DECOMMIT releases Windows Commit Charge; 0 = MEM_RESET only\n# MTS_ALLOC_ARENA_RESERVE_MB = 512   # Arena reservation chunk size in MiB (auto 256 MiB on \u003c= 18 GB RAM hosts)\n# MTS_LOW_MEM_MODE           = 0     # 1 = low-memory mode (native heap + \u003c= 4T helper pools for 16 GB RAM + 40+ mods)\n\n# Override worker thread counts for individual parallel helper pools (default: auto from CPU)\n# MTS_DISTMATRIX_THREADS   = 12\n# MTS_OPT_DAILY_THREADS    = 8\n# MTS_MICRO_THREADS        = 8\n# MTS_OPT_S4_DAILY_THREADS = 8\n# MTS_S4_MICRO_THREADS     = 8\n# MTS_OPT_S5_DAILY_THREADS = 8\n\n# Scheduler / dual-CCD / priority tuning overrides:\n# MTS_SYMMETRIC_CCD_PIN     = 0   # 1 = pin Normal workers to CCD0 even on non-X3D Dual-CCD Ryzen 9\n# MTS_BELOWNORMAL_LOWEST    = 0   # 1 = demote BelowNormal workers to THREAD_PRIORITY_LOWEST (-2) on single-CCD\n\n# Individual sub-feature troubleshooting toggles (all default to 1 when parent MTS_OPT_*=1, unless noted):\n# MTS_OPT_AI_BYPASSDIST      = 1\n# MTS_OPT_AI_LPT             = 1\n# MTS_OPT_AI_OPINIONTLS      = 1\n# MTS_OPT_DAILY_SECTOR       = 1\n# MTS_OPT_DAILY_SHIP         = 1\n# MTS_OPT_DAILY_MODAVX2      = 1\n# MTS_OPT_DAILY_MODMTX       = 1   # v3.14 CModifierNode mutex fast-path\n# MTS_OPT_DAILY_ACCESS       = 1\n# MTS_OPT_DAILY_FOCUS        = 1\n# MTS_OPT_MICRO_SHIPSERIAL   = 1\n# MTS_OPT_MICRO_MOVE         = 1\n# MTS_OPT_MICRO_FORMSNAP     = 1\n# MTS_OPT_MICRO_SERIALPOST   = 1\n# MTS_OPT_MICRO_SHIPPAR      = 1\n# MTS_OPT_MICRO_MAP          = 1\n# MTS_OPT_MICRO_AURA         = 1\n# MTS_OPT_S4_DAILY_ANYREL    = 1\n# MTS_OPT_S4_DAILY_MODNODE   = 1\n# MTS_OPT_S4_DAILY_SENSOR    = 1\n# MTS_OPT_S4_DAILY_FLEET     = 1\n# MTS_OPT_S4_DAILY_SECTOR    = 1\n# MTS_OPT_S4_DAILY_SHIPREGEN = 1\n# MTS_OPT_S4_MICRO_FLEETMOVE = 1\n# MTS_OPT_S4_MICRO_AURA      = 1\n# MTS_OPT_S4_MICRO_SHIPPTR   = 1\n# MTS_OPT_S4_MICRO_SHIPPAR   = 1\n# MTS_OPT_S4_MICRO_COMBAT    = 1\n# MTS_OPT_S4_MICRO_HANGAR    = 1\n# MTS_OPT_S4_MICRO_SECTION   = 1\n# MTS_OPT_S4_AI_SENTINEL     = 1\n# MTS_OPT_S4_AI_SAFEPATH     = 1\n# MTS_OPT_S4_AI_FLEETPATH    = 1\n# MTS_OPT_S4_AI_FLEETSORT    = 1\n# MTS_OPT_S4_AI_MONTHLY      = 1\n# MTS_OPT_S4_AI_TRIGGER      = 1\n# MTS_OPT_TRIGGER_UAF_GUARD  = 1   # .rdata CCompositeTrigger::CheckSynchronized UAF-child sanitizer\n# MTS_OPT_S5_DAILY_SERIAL    = 1\n# MTS_OPT_S5_DAILY_SHIPSTATS = 1\n# MTS_OPT_S5_DAILY_FLEET     = 1\n# MTS_OPT_S5_DAILY_FLEETPAR  = 1\n# MTS_OPT_S5_DAILY_MODIFIER  = 1\n# MTS_OPT_S5_DAILY_MODMERGE  = 1\n# MTS_OPT_S5_DAILY_SENSOR    = 1\n# MTS_OPT_S5_FLEET_MIDTICK   = 1   # v4.6.2 64-fleet DailyUpdateSerial mid-tick render checkpoint\n# MTS_OPT_V314_POPS_JOBMEMO  = 0   # v3.14 cross-call CPop::CalcJobWeights cache (default 0 for 100% mod parity)\n# MTS_OPT_S6_RENDER_GUI        = 1\n# MTS_OPT_S6_RENDER_GUITREE    = 1\n# MTS_OPT_S6_RENDER_CULLICONS  = 1\n# MTS_OPT_S6_RENDER_MAPICONS   = 1\n# MTS_OPT_S6_RENDER_GALICONS   = 1\n# MTS_OPT_S6_RENDER_INPUT      = 1\n# MTS_OPT_S6_RENDER_DBLCLICK   = 1\n# MTS_OPT_S6_RENDER_PACE       = 1\n# MTS_OPT_S6_RENDER_THREADS    = 8\n# MTS_RENDER_INPUT_GRACE_MS    = 500\n# MTS_RENDER_SMOOTH_MS         = 150\n# MTS_RENDER_SMOOTH_TICK_MS    = 10\n# MTS_OPT_S7_MONTHLY_SPECIES   = 1\n# MTS_OPT_S7_MONTHLY_ARMY      = 1\n# MTS_OPT_S7_MONTHLY_COLONY    = 1\n# MTS_OPT_S7_MONTHLY_BORDER    = 1\n# MTS_OPT_S7_INTERIOR_BFS      = 1\n# MTS_OPT_S7_INTERIOR_BUILDING = 1\n# MTS_OPT_S7_POPMOD_CLONE      = 1\n# MTS_OPT_S7_POPMOD_RELEASE    = 1\n# MTS_OPT_S7_POPMOD_ADDNODE    = 1\n# MTS_OPT_S8A_POPMOD_LAZY      = 1\n# MTS_OPT_S8B_FLEET_SERIAL     = 1\n# MTS_OPT_S8B_LEADER_EXP       = 1\n# MTS_OPT_S8B_BOMBARDMENT      = 1\n# MTS_OPT_S8B_FOLLOW           = 1\n# MTS_OPT_S8B_ORDERS           = 1\n# MTS_OPT_S8B_HULL_BALANCE     = 1\n# MTS_OPT_S8C_POP_DAILY        = 1\n# MTS_OPT_S8C_SERIAL           = 1\n# MTS_OPT_S8C_PREPASS2         = 1\n# MTS_OPT_S8D_STORM_VIS        = 1\n# MTS_OPT_S9A_PHASE4           = 1\n# MTS_OPT_S9B_WEAPON_TARGET    = 1\n# MTS_OPT_S9C_SHIP_DMGMATH     = 1\n# MTS_OPT_S9D_SYS3D_RENDER     = 1\n# MTS_OPT_S9D_SUBTICK_DEDUP    = 1\n","G":"# ==============================================================================\n# stellaris_mt.ini - Universal Config for Stellaris v4.6.2 (9281) & v3.14.1592653 (b9c5)\n# ==============================================================================\n# HOW TO USE:\n#   1. Copy `stellaris_mt.dll` next to `stellaris.exe` and rename it to `version.dll`.\n#   2. Copy this file next to `version.dll` and rename it to `stellaris_mt.ini`.\n#   3. Zero manual CPU preset selection required: `MTS_SMT_THREADS = 0` (auto),\n#      `MTS_OPT_AFFINITY = 1`, and `MTS_OPT_ZEN_SPIN = 1` automatically detect and\n#      auto-tune AMD Single/Dual-CCD X3D, Symmetric Dual-CCD Ryzen 9, Intel Hybrid\n#      P+E (12th-15th Gen / Core Ultra), and Homogeneous Intel/AMD CPUs out of the box.\n#      (Optional manual override presets remain available further below.)\n#   4. Launch Stellaris normally from Steam or the Paradox Launcher.\n#      (`version.dll` auto-detects v4.6.2 `9281` and v3.14.1592653 `b9c5` at startup,\n#       and runs as a zero-hook pass-through proxy on any unrecognized binary.)\n#\n# PRECEDENCE RULE:\n#   - Any `MTS_*` environment variable set before launching `stellaris.exe`\n#     ALWAYS overrides the corresponding key in `stellaris_mt.ini`.\n#   - Later duplicate keys in this file override earlier lines in this file.\n#   - Comments start with `#` or `;`, and `[section]` headers are ignored.\n#   - If `stellaris_mt.ini` is removed (and no `MTS_*` env vars are set),\n#     `version.dll` runs as a zero-overhead pass-through proxy.\n# ==============================================================================\n\n\n# ------------------------------------------------------------------------------\n# UNIVERSAL AUTO-TUNED DEFAULT (Works Out-of-the-Box on ALL AMD & Intel CPUs):\n#   - 8C Single-CCD AMD X3D (5800X3D/7800X3D/9800X3D) : auto 12T on V-Cache CCD0\n#   - Asymmetric Dual-CCD X3D (7950X3D/9950X3D/7900X3D): auto 16T/12T on CCD0 + CCD1 BelowNormal\n#   - Symmetric Dual-CCD Non-X3D (9900X / 9950X)       : auto 16T/20T unpinned + CCD1 BelowNormal\n#   - Intel Hybrid P+E (13600K / 14700HX / 14900K / Core Ultra 265K/270K/285K):\n#       auto 14-16T (P-core CpuSets + OS Thread Director overflow + E-core BelowNormal;\n#       Zen spin inflation automatically disabled on non-AMD CPUs)\n#   - Homogeneous Single-L3 Intel/AMD (10400F / 7700X) : auto 9T/12T (1.5x physical cores)\n# ------------------------------------------------------------------------------\n[core_stage3a]\nMTS_OPT_DISTMATRIX = 1     # 10x-88x faster save load (parallel all-pairs galactic distance matrix)\nMTS_OPT_ALLOCATOR  = 0     # Microsoft mimalloc v2.2.7 L3-preserving thread-local allocator\nMTS_OPT_WAKEFIX    = 1     # Eliminate Clausewitz wake storms (v4.6.2 WaitGroup + v3.14 lock-free MPMC CPdxTaskPool)\nMTS_OPT_TASKSLAB   = 1     # Lock-free per-thread task slab / CTask recycler\nMTS_OPT_AFFINITY   = 1     # Auto topology placement: X3D CCD0/CCD1, Symmetric Dual-CCD, or Hybrid P-core/E-core CpuSets\nMTS_OPT_ZEN_SPIN   = 1     # 1 = auto (active on AMD Zen; auto-disabled on Intel/non-AMD; 2 = force on all; 0 = off)\nMTS_OPT_TTAS       = 1     # Test-and-Test-and-Set patches for hot RW-spinlocks\nMTS_SMT_THREADS    = 0     # 0 = auto-detect sweet spot per CPU topology (set 4..60 to override manually)\n\n[simulation_stage3b]\nMTS_OPT_AI         = 1     # UpdateAI: L2 sparse CSR + Bidir/Resumable Dijkstra (no 512 cap), LPT + tpt=1 freeze shield, TLS fix\nMTS_OPT_DAILY      = 1     # DailyUpdate: sector BFS, parallel ship recalc, AVX2 mod scan, access cache\nMTS_OPT_MICRO      = 1     # MicroUpdate: parallel ShipMicroSerial, sin LUT, zero-copy ship batches, aura/map\n\n[simulation_stage4]\nMTS_OPT_S4_DAILY   = 1     # Stage 4 Daily: parallel any_relation, empty-bucket skip, sensor/vis, sector cache, AVX2 ship regen\nMTS_OPT_S4_MICRO   = 1     # Stage 4 Micro: 8T FleetMove + zero-write stationary, parallel Aura+Murmur3, O(1) counter-PRNG, Combat/Hangar\nMTS_OPT_S4_AI      = 1     # Stage 4 AI/Monthly/Triggers: sentinel spin-storm fix, resumable pathing, fleet sort, NPlanetJobs, CTrigger AST + UAF guard\n\n[simulation_stage5]\nMTS_OPT_S5_DAILY   = 1     # Stage 5 Daily: empty DelayedEvents, fused CalcRegenAll/CalcPower+HSA, FleetPar LPT, zero-RFO CModifier, Cloak/S5A7/S5A8 64-fleet midtick\n\n[simulation_stage7]\nMTS_OPT_S7_MONTHLY  = 1    # Stage 7A Monthly/Borders: O(1) species dedup, PopGroup flat hash, 128-bit ethic interner, defense-army fast skip + 1024-bit ordinal bitset, 2-stage OCC parallel colony precompute, Multi-Source CSR border table\nMTS_OPT_S7_INTERIOR = 1    # Stage 7B AI Interior Minister: O(N+E) civilian-ship reachable BFS (eliminates 6000x clique merge sorts) + tooltip-free AI building prechecks\nMTS_OPT_S7_POPMOD   = 1    # Stage 7D CPopGroup Modifiers: AVX2+prefetch 256B CModifier clone, fused devirt children release, leaf MarkDirty fast-skip + AVX2 mask cache\n\n[simulation_stage8]\nMTS_OPT_S8_DAILY    = 1    # Stage 8 DailyUpdate Overhaul: demand-driven lazy CPopGroup tooltip m_Children + leaf skips, CFleet::DailyUpdateSerial & CAutoFleetOrder fast-gates, CPopGroup::DailyUpdateSerial & PrePass2 fast-paths, CCosmicStormManager & Visibility Pass 6\n\n[simulation_stage9]\nMTS_OPT_S9_COMBAT   = 1    # Stage 9 Massive Fleet Combat & 3D Battle Overhaul: Phase-4 target-cache dedup + parallel primary scoring, L2-resident 64B weapon target hot-table, _mul128 fixed-point damage & AVX2 modifier kernels, frozen-subtick 3D MidTickRender dedup + O(N) trail/shield-hit compaction\n\n[v314_circinus]\n# Automatically active ONLY on Stellaris v3.14.1592653 (b9c5); safely ignored on v4.6.2 (9281):\nMTS_OPT_V314_POPS  = 1     # Pre-4.0 CPop/CJobType job-slot & weight deduplication + AVX2 housing/political-power\nMTS_OPT_V314_TRADE = 1     # Physical starbase CTradeRouteManager bounded BFS & trade-route pathfinding\n\n[render_stage6]\r\nMTS_RENDER_FAST_HZ = 40\nMTS_OPT_S6_RENDER  = 1     # Stage 6+6.5 Render: 8T Per-Parent Mirror CollectRenderObjects, zero-alloc CullIcons, 8T HandleInput filter, O(N) GalIcons+viewport gate, cached GetDoubleClickTime, minimized skip, smooth zoom/system-entry\n# Smart Galaxy-Map fast-forward render pacing (default: unset = unthrottled native FPS):\n#   30 = cap idle stationary Galaxy-Map Fastest speed to 30 Hz; auto-restores full native 60-240 FPS in solar-system combat, pause, Slow/Normal, camera move, or any input!\n# MTS_RENDER_FAST_HZ = 40\n# Smooth interactive zoom/pan/system-entry frame budget (default: 1 when MTS_OPT_S6_RENDER=1; set to 0 for unthrottled tick pacing during camera movement):\n# MTS_RENDER_SMOOTH_INTERACT = 1\n\n[logging]\n# Writes startup status, CPU topology, and hook verification to the Stellaris folder.\n# Leave blank or comment out to disable logging completely.\nMTS_MT_LOG         = stellaris_mt.log\n# Built-in VirtualQuery + Commit Charge (PrivateUsage) diagnostic snapshots in stellaris_mt.log:\n#   1 = log system commit headroom, VirtualQuery MEM_COMMIT breakdown, and per-module slabs at startup/periodic/shutdown\n# MTS_MEM_DIAG              = 1\n# MTS_MEM_DIAG_INTERVAL_SEC = 30\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE A: Dual-CCD AMD 3D V-Cache\n#   Ryzen 9 7950X3D / 9950X3D (16C / 32T: asymmetric 96 MB V-Cache CCD0 + 32 MB CCD1)\n#\n#   Already auto-detected out of the box (`MTS_SMT_THREADS = 0` selects 16 on 8C\n#   V-Cache CCD0 and offloads 8 BelowNormal workers to CCD1). Uncomment below only\n#   if you want to enforce strict hard affinity (`SetThreadAffinityMask`) or cap\n#   CCD0 simulation threads lower (e.g. 12..14).\n# ------------------------------------------------------------------------------\n# [preset_dual_ccd_x3d]\n# MTS_OPT_AFFINITY    = 1\n# MTS_STRICT_AFFINITY = 0   # Set to 1 if Windows scheduler still spills sim workers onto CCD1\n# MTS_OPT_ZEN_SPIN    = 1\n# MTS_SMT_THREADS     = 14  # Manual override (auto default is 16 on 7950X3D/9950X3D, 12 on 7900X3D)\n# MTS_BELOWNORMAL_MAX = 8   # Uses CCD1 cores for BelowNormal background jobs\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE B: Dual-CCD Non-X3D AMD Ryzen 9\n#   Ryzen 9 5900X / 7900X / 9900X (12C / 24T: 2 x 6C CCDs)\n#   Ryzen 9 5950X / 7950X / 9950X / 8945HX (16C / 32T: 2 x 8C CCDs)\n#\n#   Already auto-detected out of the box (`MTS_SMT_THREADS = 0` selects 16 on 12C\n#   and 20 on 16C, leaving Main + Normal unpinned across both CCDs and offloading\n#   BelowNormal to CCD1). Uncomment below only for custom thread counts or CCD0 pin.\n# ------------------------------------------------------------------------------\n# [preset_dual_ccd_non_x3d]\n# MTS_OPT_AFFINITY      = 1\n# MTS_SYMMETRIC_CCD_PIN = 0 # Set to 1 only if you explicitly want CCD0 pinning on non-X3D\n# MTS_OPT_ZEN_SPIN      = 1\n# MTS_SMT_THREADS       = 16  # Manual override (auto default is 16 on 12C, 20 on 16C)\n# MTS_BELOWNORMAL_MAX   = 6   # Auto default is 6 on 12C, 8 on 16C\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE C: Intel Hybrid P+E / Core Ultra / Non-AMD Multi-Core\n#   Core i5-13600K / i7-14700HX / i9-14900K / Core Ultra 7 265K / 270K Plus / 9 285K\n#\n#   Already auto-detected out of the box (`EfficiencyClass` soft-assigns Main +\n#   AboveNormal + P-capacity Normal workers to P-cores, leaves overflow Normal\n#   workers unpinned for Windows Thread Director, offloads 4..8 BelowNormal workers\n#   to E-cores @ BELOW_NORMAL, and disables Zen spin inflation). Uncomment below\n#   only if you want 100% OS-unmanaged placement (`MTS_OPT_AFFINITY = 0`) or a\n#   manual thread count override.\n# ------------------------------------------------------------------------------\n# [preset_intel_hybrid]\n# MTS_OPT_AFFINITY    = 1   # Set to 0 to disable P/E CpuSets steering completely\n# MTS_OPT_ZEN_SPIN    = 0   # 1 (auto) already disables Zen spin on non-AMD; 2 forces it on\n# MTS_SMT_THREADS     = 16  # Manual override (auto default: 14 on 13600K/265K, 16 on 14700HX/14900K/270K/285K)\n# MTS_BELOWNORMAL_MAX = 8\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE D: Low-Memory / 16 GB RAM + Heavy Modpacks (40+ Mods)\n#   Use on 16 GB RAM PCs/laptops running large Workshop modpacks (or alongside WSL2)\n#   to minimize Windows Commit Charge (Event 2004 / 0xE0D11001) while keeping all\n#   algorithmic, CSR pathfinding, scheduler, and parallel speedups active.\n#   (Also ensure Windows pagefile is >= 24-32 GB when loading 40+ mods on 16 GB RAM.)\n# ------------------------------------------------------------------------------\n# [preset_low_memory_16gb]\n# MTS_LOW_MEM_MODE    = 1   # Disables mimalloc 32 MiB per-thread segments & caps helper pools to \u003c= 4T\n# MTS_BELOWNORMAL_MAX = 2   # Caps background BelowNormal workers\n# MTS_MEM_DIAG        = 1   # Logs VirtualQuery & Commit Charge headroom to stellaris_mt.log\n\n\n# ==============================================================================\n# OPTIONAL / ADVANCED TUNING KNOBS\n# ==============================================================================\n[optional_tuning]\n# Mid-tick frame render pacing during Fastest speed (default: unset = vanilla render):\n#   15 = cap mid-tick renders to 15 Hz (~16-20% faster tick rate while keeping smooth camera/UI)\n#    0 = skip mid-tick renders entirely (maximum simulation speed on Fastest; full FPS when paused)\n# MTS_MIDTICK_RENDER_HZ = 15\n\n# mimalloc commit & purge tuning (commit-safe demand-commit + MEM_DECOMMIT is active by default):\n# MTS_ALLOC_PURGE_DELAY      = 2000  # Purge delay in ms (auto 500 ms on \u003c= 18 GB RAM hosts)\n# MTS_ALLOC_EAGER_COMMIT     = 0     # 0 = demand-commit 64 KiB pages (prevents +4-6 GB untouched MEM_COMMIT); 1 = eager 32 MiB segments\n# MTS_ALLOC_PURGE_DECOMMITS  = 1     # 1 = MEM_DECOMMIT releases Windows Commit Charge; 0 = MEM_RESET only\n# MTS_ALLOC_ARENA_RESERVE_MB = 512   # Arena reservation chunk size in MiB (auto 256 MiB on \u003c= 18 GB RAM hosts)\n# MTS_LOW_MEM_MODE           = 0     # 1 = low-memory mode (native heap + \u003c= 4T helper pools for 16 GB RAM + 40+ mods)\n\n# Override worker thread counts for individual parallel helper pools (default: auto from CPU)\n# MTS_DISTMATRIX_THREADS   = 12\n# MTS_OPT_DAILY_THREADS    = 8\n# MTS_MICRO_THREADS        = 8\n# MTS_OPT_S4_DAILY_THREADS = 8\n# MTS_S4_MICRO_THREADS     = 8\n# MTS_OPT_S5_DAILY_THREADS = 8\n\n# Scheduler / dual-CCD / priority tuning overrides:\n# MTS_SYMMETRIC_CCD_PIN     = 0   # 1 = pin Normal workers to CCD0 even on non-X3D Dual-CCD Ryzen 9\n# MTS_BELOWNORMAL_LOWEST    = 0   # 1 = demote BelowNormal workers to THREAD_PRIORITY_LOWEST (-2) on single-CCD\n\n# Individual sub-feature troubleshooting toggles (all default to 1 when parent MTS_OPT_*=1, unless noted):\n# MTS_OPT_AI_BYPASSDIST      = 1\n# MTS_OPT_AI_LPT             = 1\n# MTS_OPT_AI_OPINIONTLS      = 1\n# MTS_OPT_DAILY_SECTOR       = 1\n# MTS_OPT_DAILY_SHIP         = 1\n# MTS_OPT_DAILY_MODAVX2      = 1\n# MTS_OPT_DAILY_MODMTX       = 1   # v3.14 CModifierNode mutex fast-path\n# MTS_OPT_DAILY_ACCESS       = 1\n# MTS_OPT_DAILY_FOCUS        = 1\n# MTS_OPT_MICRO_SHIPSERIAL   = 1\n# MTS_OPT_MICRO_MOVE         = 1\n# MTS_OPT_MICRO_FORMSNAP     = 1\n# MTS_OPT_MICRO_SERIALPOST   = 1\n# MTS_OPT_MICRO_SHIPPAR      = 1\n# MTS_OPT_MICRO_MAP          = 1\n# MTS_OPT_MICRO_AURA         = 1\n# MTS_OPT_S4_DAILY_ANYREL    = 1\n# MTS_OPT_S4_DAILY_MODNODE   = 1\n# MTS_OPT_S4_DAILY_SENSOR    = 1\n# MTS_OPT_S4_DAILY_FLEET     = 1\n# MTS_OPT_S4_DAILY_SECTOR    = 1\n# MTS_OPT_S4_DAILY_SHIPREGEN = 1\n# MTS_OPT_S4_MICRO_FLEETMOVE = 1\n# MTS_OPT_S4_MICRO_AURA      = 1\n# MTS_OPT_S4_MICRO_SHIPPTR   = 1\n# MTS_OPT_S4_MICRO_SHIPPAR   = 1\n# MTS_OPT_S4_MICRO_COMBAT    = 1\n# MTS_OPT_S4_MICRO_HANGAR    = 1\n# MTS_OPT_S4_MICRO_SECTION   = 1\n# MTS_OPT_S4_AI_SENTINEL     = 1\n# MTS_OPT_S4_AI_SAFEPATH     = 1\n# MTS_OPT_S4_AI_FLEETPATH    = 1\n# MTS_OPT_S4_AI_FLEETSORT    = 1\n# MTS_OPT_S4_AI_MONTHLY      = 1\n# MTS_OPT_S4_AI_TRIGGER      = 1\n# MTS_OPT_TRIGGER_UAF_GUARD  = 1   # .rdata CCompositeTrigger::CheckSynchronized UAF-child sanitizer\n# MTS_OPT_S5_DAILY_SERIAL    = 1\n# MTS_OPT_S5_DAILY_SHIPSTATS = 1\n# MTS_OPT_S5_DAILY_FLEET     = 1\n# MTS_OPT_S5_DAILY_FLEETPAR  = 1\n# MTS_OPT_S5_DAILY_MODIFIER  = 1\n# MTS_OPT_S5_DAILY_MODMERGE  = 1\n# MTS_OPT_S5_DAILY_SENSOR    = 1\n# MTS_OPT_S5_FLEET_MIDTICK   = 1   # v4.6.2 64-fleet DailyUpdateSerial mid-tick render checkpoint\n# MTS_OPT_V314_POPS_JOBMEMO  = 0   # v3.14 cross-call CPop::CalcJobWeights cache (default 0 for 100% mod parity)\n# MTS_OPT_S6_RENDER_GUI        = 1\n# MTS_OPT_S6_RENDER_GUITREE    = 1\n# MTS_OPT_S6_RENDER_CULLICONS  = 1\n# MTS_OPT_S6_RENDER_MAPICONS   = 1\n# MTS_OPT_S6_RENDER_GALICONS   = 1\n# MTS_OPT_S6_RENDER_INPUT      = 1\n# MTS_OPT_S6_RENDER_DBLCLICK   = 1\n# MTS_OPT_S6_RENDER_PACE       = 1\n# MTS_OPT_S6_RENDER_THREADS    = 8\n# MTS_RENDER_INPUT_GRACE_MS    = 500\n# MTS_RENDER_SMOOTH_MS         = 150\n# MTS_RENDER_SMOOTH_TICK_MS    = 10\n# MTS_OPT_S7_MONTHLY_SPECIES   = 1\n# MTS_OPT_S7_MONTHLY_ARMY      = 1\n# MTS_OPT_S7_MONTHLY_COLONY    = 1\n# MTS_OPT_S7_MONTHLY_BORDER    = 1\n# MTS_OPT_S7_INTERIOR_BFS      = 1\n# MTS_OPT_S7_INTERIOR_BUILDING = 1\n# MTS_OPT_S7_POPMOD_CLONE      = 1\n# MTS_OPT_S7_POPMOD_RELEASE    = 1\n# MTS_OPT_S7_POPMOD_ADDNODE    = 1\n# MTS_OPT_S8A_POPMOD_LAZY      = 1\n# MTS_OPT_S8B_FLEET_SERIAL     = 1\n# MTS_OPT_S8B_LEADER_EXP       = 1\n# MTS_OPT_S8B_BOMBARDMENT      = 1\n# MTS_OPT_S8B_FOLLOW           = 1\n# MTS_OPT_S8B_ORDERS           = 1\n# MTS_OPT_S8B_HULL_BALANCE     = 1\n# MTS_OPT_S8C_POP_DAILY        = 1\n# MTS_OPT_S8C_SERIAL           = 1\n# MTS_OPT_S8C_PREPASS2         = 1\n# MTS_OPT_S8D_STORM_VIS        = 1\n# MTS_OPT_S9A_PHASE4           = 1\n# MTS_OPT_S9B_WEAPON_TARGET    = 1\n# MTS_OPT_S9C_SHIP_DMGMATH     = 1\n# MTS_OPT_S9D_SYS3D_RENDER     = 1\n# MTS_OPT_S9D_SUBTICK_DEDUP    = 1\n","I":"# ==============================================================================\n# stellaris_mt.ini - Universal Config for Stellaris v4.6.2 (9281) & v3.14.1592653 (b9c5)\n# ==============================================================================\n# HOW TO USE:\n#   1. Copy `stellaris_mt.dll` next to `stellaris.exe` and rename it to `version.dll`.\n#   2. Copy this file next to `version.dll` and rename it to `stellaris_mt.ini`.\n#   3. Zero manual CPU preset selection required: `MTS_SMT_THREADS = 0` (auto),\n#      `MTS_OPT_AFFINITY = 1`, and `MTS_OPT_ZEN_SPIN = 1` automatically detect and\n#      auto-tune AMD Single/Dual-CCD X3D, Symmetric Dual-CCD Ryzen 9, Intel Hybrid\n#      P+E (12th-15th Gen / Core Ultra), and Homogeneous Intel/AMD CPUs out of the box.\n#      (Optional manual override presets remain available further below.)\n#   4. Launch Stellaris normally from Steam or the Paradox Launcher.\n#      (`version.dll` auto-detects v4.6.2 `9281` and v3.14.1592653 `b9c5` at startup,\n#       and runs as a zero-hook pass-through proxy on any unrecognized binary.)\n#\n# PRECEDENCE RULE:\n#   - Any `MTS_*` environment variable set before launching `stellaris.exe`\n#     ALWAYS overrides the corresponding key in `stellaris_mt.ini`.\n#   - Later duplicate keys in this file override earlier lines in this file.\n#   - Comments start with `#` or `;`, and `[section]` headers are ignored.\n#   - If `stellaris_mt.ini` is removed (and no `MTS_*` env vars are set),\n#     `version.dll` runs as a zero-overhead pass-through proxy.\n# ==============================================================================\n\n\n# ------------------------------------------------------------------------------\n# UNIVERSAL AUTO-TUNED DEFAULT (Works Out-of-the-Box on ALL AMD & Intel CPUs):\n#   - 8C Single-CCD AMD X3D (5800X3D/7800X3D/9800X3D) : auto 12T on V-Cache CCD0\n#   - Asymmetric Dual-CCD X3D (7950X3D/9950X3D/7900X3D): auto 16T/12T on CCD0 + CCD1 BelowNormal\n#   - Symmetric Dual-CCD Non-X3D (9900X / 9950X)       : auto 16T/20T unpinned + CCD1 BelowNormal\n#   - Intel Hybrid P+E (13600K / 14700HX / 14900K / Core Ultra 265K/270K/285K):\n#       auto 14-16T (P-core CpuSets + OS Thread Director overflow + E-core BelowNormal;\n#       Zen spin inflation automatically disabled on non-AMD CPUs)\n#   - Homogeneous Single-L3 Intel/AMD (10400F / 7700X) : auto 9T/12T (1.5x physical cores)\n# ------------------------------------------------------------------------------\n[core_stage3a]\nMTS_OPT_DISTMATRIX = 1     # 10x-88x faster save load (parallel all-pairs galactic distance matrix)\nMTS_OPT_ALLOCATOR  = 1     # Microsoft mimalloc v2.2.7 L3-preserving thread-local allocator\nMTS_OPT_WAKEFIX    = 1     # Eliminate Clausewitz wake storms (v4.6.2 WaitGroup + v3.14 lock-free MPMC CPdxTaskPool)\nMTS_OPT_TASKSLAB   = 1     # Lock-free per-thread task slab / CTask recycler\nMTS_OPT_AFFINITY   = 1     # Auto topology placement: X3D CCD0/CCD1, Symmetric Dual-CCD, or Hybrid P-core/E-core CpuSets\nMTS_OPT_ZEN_SPIN   = 1     # 1 = auto (active on AMD Zen; auto-disabled on Intel/non-AMD; 2 = force on all; 0 = off)\nMTS_OPT_TTAS       = 1     # Test-and-Test-and-Set patches for hot RW-spinlocks\nMTS_SMT_THREADS    = 0     # 0 = auto-detect sweet spot per CPU topology (set 4..60 to override manually)\n\n[simulation_stage3b]\nMTS_OPT_AI         = 1     # UpdateAI: L2 sparse CSR + Bidir/Resumable Dijkstra (no 512 cap), LPT + tpt=1 freeze shield, TLS fix\nMTS_OPT_DAILY      = 1     # DailyUpdate: sector BFS, parallel ship recalc, AVX2 mod scan, access cache\nMTS_OPT_MICRO      = 1     # MicroUpdate: parallel ShipMicroSerial, sin LUT, zero-copy ship batches, aura/map\n\n[simulation_stage4]\nMTS_OPT_S4_DAILY   = 1     # Stage 4 Daily: parallel any_relation, empty-bucket skip, sensor/vis, sector cache, AVX2 ship regen\nMTS_OPT_S4_MICRO   = 1     # Stage 4 Micro: 8T FleetMove + zero-write stationary, parallel Aura+Murmur3, O(1) counter-PRNG, Combat/Hangar\nMTS_OPT_S4_AI      = 1     # Stage 4 AI/Monthly/Triggers: sentinel spin-storm fix, resumable pathing, fleet sort, NPlanetJobs, CTrigger AST + UAF guard\n\n[simulation_stage5]\nMTS_OPT_S5_DAILY   = 1     # Stage 5 Daily: empty DelayedEvents, fused CalcRegenAll/CalcPower+HSA, FleetPar LPT, zero-RFO CModifier, Cloak/S5A7/S5A8 64-fleet midtick\n\n[simulation_stage7]\nMTS_OPT_S7_MONTHLY  = 1    # Stage 7A Monthly/Borders: O(1) species dedup, PopGroup flat hash, 128-bit ethic interner, defense-army fast skip + 1024-bit ordinal bitset, 2-stage OCC parallel colony precompute, Multi-Source CSR border table\nMTS_OPT_S7_INTERIOR = 1    # Stage 7B AI Interior Minister: O(N+E) civilian-ship reachable BFS (eliminates 6000x clique merge sorts) + tooltip-free AI building prechecks\nMTS_OPT_S7_POPMOD   = 1    # Stage 7D CPopGroup Modifiers: AVX2+prefetch 256B CModifier clone, fused devirt children release, leaf MarkDirty fast-skip + AVX2 mask cache\n\n[simulation_stage8]\nMTS_OPT_S8_DAILY    = 1    # Stage 8 DailyUpdate Overhaul: demand-driven lazy CPopGroup tooltip m_Children + leaf skips, CFleet::DailyUpdateSerial & CAutoFleetOrder fast-gates, CPopGroup::DailyUpdateSerial & PrePass2 fast-paths, CCosmicStormManager & Visibility Pass 6\n\n[simulation_stage9]\nMTS_OPT_S9_COMBAT   = 1    # Stage 9 Massive Fleet Combat & 3D Battle Overhaul: Phase-4 target-cache dedup + parallel primary scoring, L2-resident 64B weapon target hot-table, _mul128 fixed-point damage & AVX2 modifier kernels, frozen-subtick 3D MidTickRender dedup + O(N) trail/shield-hit compaction\n\n[v314_circinus]\n# Automatically active ONLY on Stellaris v3.14.1592653 (b9c5); safely ignored on v4.6.2 (9281):\nMTS_OPT_V314_POPS  = 1     # Pre-4.0 CPop/CJobType job-slot & weight deduplication + AVX2 housing/political-power\nMTS_OPT_V314_TRADE = 1     # Physical starbase CTradeRouteManager bounded BFS & trade-route pathfinding\n\n[render_stage6]\r\nMTS_RENDER_FAST_HZ = 40\nMTS_OPT_S6_RENDER  = 1     # Stage 6+6.5 Render: 8T Per-Parent Mirror CollectRenderObjects, zero-alloc CullIcons, 8T HandleInput filter, O(N) GalIcons+viewport gate, cached GetDoubleClickTime, minimized skip, smooth zoom/system-entry\n# Smart Galaxy-Map fast-forward render pacing (default: unset = unthrottled native FPS):\n#   30 = cap idle stationary Galaxy-Map Fastest speed to 30 Hz; auto-restores full native 60-240 FPS in solar-system combat, pause, Slow/Normal, camera move, or any input!\n# MTS_RENDER_FAST_HZ = 40\n# Smooth interactive zoom/pan/system-entry frame budget (default: 1 when MTS_OPT_S6_RENDER=1; set to 0 for unthrottled tick pacing during camera movement):\n# MTS_RENDER_SMOOTH_INTERACT = 1\n\n[logging]\n# Writes startup status, CPU topology, and hook verification to the Stellaris folder.\n# Leave blank or comment out to disable logging completely.\nMTS_MT_LOG         = stellaris_mt.log\n# Built-in VirtualQuery + Commit Charge (PrivateUsage) diagnostic snapshots in stellaris_mt.log:\n#   1 = log system commit headroom, VirtualQuery MEM_COMMIT breakdown, and per-module slabs at startup/periodic/shutdown\n# MTS_MEM_DIAG              = 1\n# MTS_MEM_DIAG_INTERVAL_SEC = 30\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE A: Dual-CCD AMD 3D V-Cache\n#   Ryzen 9 7950X3D / 9950X3D (16C / 32T: asymmetric 96 MB V-Cache CCD0 + 32 MB CCD1)\n#\n#   Already auto-detected out of the box (`MTS_SMT_THREADS = 0` selects 16 on 8C\n#   V-Cache CCD0 and offloads 8 BelowNormal workers to CCD1). Uncomment below only\n#   if you want to enforce strict hard affinity (`SetThreadAffinityMask`) or cap\n#   CCD0 simulation threads lower (e.g. 12..14).\n# ------------------------------------------------------------------------------\n# [preset_dual_ccd_x3d]\n# MTS_OPT_AFFINITY    = 1\n# MTS_STRICT_AFFINITY = 0   # Set to 1 if Windows scheduler still spills sim workers onto CCD1\n# MTS_OPT_ZEN_SPIN    = 1\n# MTS_SMT_THREADS     = 14  # Manual override (auto default is 16 on 7950X3D/9950X3D, 12 on 7900X3D)\n# MTS_BELOWNORMAL_MAX = 8   # Uses CCD1 cores for BelowNormal background jobs\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE B: Dual-CCD Non-X3D AMD Ryzen 9\n#   Ryzen 9 5900X / 7900X / 9900X (12C / 24T: 2 x 6C CCDs)\n#   Ryzen 9 5950X / 7950X / 9950X / 8945HX (16C / 32T: 2 x 8C CCDs)\n#\n#   Already auto-detected out of the box (`MTS_SMT_THREADS = 0` selects 16 on 12C\n#   and 20 on 16C, leaving Main + Normal unpinned across both CCDs and offloading\n#   BelowNormal to CCD1). Uncomment below only for custom thread counts or CCD0 pin.\n# ------------------------------------------------------------------------------\n# [preset_dual_ccd_non_x3d]\n# MTS_OPT_AFFINITY      = 1\n# MTS_SYMMETRIC_CCD_PIN = 0 # Set to 1 only if you explicitly want CCD0 pinning on non-X3D\n# MTS_OPT_ZEN_SPIN      = 1\n# MTS_SMT_THREADS       = 16  # Manual override (auto default is 16 on 12C, 20 on 16C)\n# MTS_BELOWNORMAL_MAX   = 6   # Auto default is 6 on 12C, 8 on 16C\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE C: Intel Hybrid P+E / Core Ultra / Non-AMD Multi-Core\n#   Core i5-13600K / i7-14700HX / i9-14900K / Core Ultra 7 265K / 270K Plus / 9 285K\n#\n#   Already auto-detected out of the box (`EfficiencyClass` soft-assigns Main +\n#   AboveNormal + P-capacity Normal workers to P-cores, leaves overflow Normal\n#   workers unpinned for Windows Thread Director, offloads 4..8 BelowNormal workers\n#   to E-cores @ BELOW_NORMAL, and disables Zen spin inflation). Uncomment below\n#   only if you want 100% OS-unmanaged placement (`MTS_OPT_AFFINITY = 0`) or a\n#   manual thread count override.\n# ------------------------------------------------------------------------------\n# [preset_intel_hybrid]\n# MTS_OPT_AFFINITY    = 1   # Set to 0 to disable P/E CpuSets steering completely\n# MTS_OPT_ZEN_SPIN    = 0   # 1 (auto) already disables Zen spin on non-AMD; 2 forces it on\n# MTS_SMT_THREADS     = 16  # Manual override (auto default: 14 on 13600K/265K, 16 on 14700HX/14900K/270K/285K)\n# MTS_BELOWNORMAL_MAX = 8\n\n\n# ------------------------------------------------------------------------------\n# OPTIONAL MANUAL OVERRIDE D: Low-Memory / 16 GB RAM + Heavy Modpacks (40+ Mods)\n#   Use on 16 GB RAM PCs/laptops running large Workshop modpacks (or alongside WSL2)\n#   to minimize Windows Commit Charge (Event 2004 / 0xE0D11001) while keeping all\n#   algorithmic, CSR pathfinding, scheduler, and parallel speedups active.\n#   (Also ensure Windows pagefile is >= 24-32 GB when loading 40+ mods on 16 GB RAM.)\n# ------------------------------------------------------------------------------\n# [preset_low_memory_16gb]\n# MTS_LOW_MEM_MODE    = 1   # Disables mimalloc 32 MiB per-thread segments & caps helper pools to \u003c= 4T\n# MTS_BELOWNORMAL_MAX = 2   # Caps background BelowNormal workers\n# MTS_MEM_DIAG        = 1   # Logs VirtualQuery & Commit Charge headroom to stellaris_mt.log\n\n\n# ==============================================================================\n# OPTIONAL / ADVANCED TUNING KNOBS\n# ==============================================================================\n[optional_tuning]\n# Mid-tick frame render pacing during Fastest speed (default: unset = vanilla render):\n#   15 = cap mid-tick renders to 15 Hz (~16-20% faster tick rate while keeping smooth camera/UI)\n#    0 = skip mid-tick renders entirely (maximum simulation speed on Fastest; full FPS when paused)\n# MTS_MIDTICK_RENDER_HZ = 15\n\n# mimalloc commit & purge tuning (commit-safe demand-commit + MEM_DECOMMIT is active by default):\n# MTS_ALLOC_PURGE_DELAY      = 2000  # Purge delay in ms (auto 500 ms on \u003c= 18 GB RAM hosts)\n# MTS_ALLOC_EAGER_COMMIT     = 0     # 0 = demand-commit 64 KiB pages (prevents +4-6 GB untouched MEM_COMMIT); 1 = eager 32 MiB segments\n# MTS_ALLOC_PURGE_DECOMMITS  = 1     # 1 = MEM_DECOMMIT releases Windows Commit Charge; 0 = MEM_RESET only\n# MTS_ALLOC_ARENA_RESERVE_MB = 512   # Arena reservation chunk size in MiB (auto 256 MiB on \u003c= 18 GB RAM hosts)\n# MTS_LOW_MEM_MODE           = 0     # 1 = low-memory mode (native heap + \u003c= 4T helper pools for 16 GB RAM + 40+ mods)\n\n# Override worker thread counts for individual parallel helper pools (default: auto from CPU)\n# MTS_DISTMATRIX_THREADS   = 12\n# MTS_OPT_DAILY_THREADS    = 8\n# MTS_MICRO_THREADS        = 8\n# MTS_OPT_S4_DAILY_THREADS = 8\n# MTS_S4_MICRO_THREADS     = 8\n# MTS_OPT_S5_DAILY_THREADS = 8\n\n# Scheduler / dual-CCD / priority tuning overrides:\n# MTS_SYMMETRIC_CCD_PIN     = 0   # 1 = pin Normal workers to CCD0 even on non-X3D Dual-CCD Ryzen 9\n# MTS_BELOWNORMAL_LOWEST    = 0   # 1 = demote BelowNormal workers to THREAD_PRIORITY_LOWEST (-2) on single-CCD\n\n# Individual sub-feature troubleshooting toggles (all default to 1 when parent MTS_OPT_*=1, unless noted):\n# MTS_OPT_AI_BYPASSDIST      = 1\n# MTS_OPT_AI_LPT             = 1\n# MTS_OPT_AI_OPINIONTLS      = 1\n# MTS_OPT_DAILY_SECTOR       = 1\n# MTS_OPT_DAILY_SHIP         = 1\n# MTS_OPT_DAILY_MODAVX2      = 1\n# MTS_OPT_DAILY_MODMTX       = 1   # v3.14 CModifierNode mutex fast-path\n# MTS_OPT_DAILY_ACCESS       = 1\n# MTS_OPT_DAILY_FOCUS        = 1\n# MTS_OPT_MICRO_SHIPSERIAL   = 1\n# MTS_OPT_MICRO_MOVE         = 1\n# MTS_OPT_MICRO_FORMSNAP     = 1\n# MTS_OPT_MICRO_SERIALPOST   = 1\n# MTS_OPT_MICRO_SHIPPAR      = 1\n# MTS_OPT_MICRO_MAP          = 1\n# MTS_OPT_MICRO_AURA         = 1\n# MTS_OPT_S4_DAILY_ANYREL    = 1\n# MTS_OPT_S4_DAILY_MODNODE   = 1\n# MTS_OPT_S4_DAILY_SENSOR    = 1\n# MTS_OPT_S4_DAILY_FLEET     = 1\n# MTS_OPT_S4_DAILY_SECTOR    = 1\n# MTS_OPT_S4_DAILY_SHIPREGEN = 1\n# MTS_OPT_S4_MICRO_FLEETMOVE = 1\n# MTS_OPT_S4_MICRO_AURA      = 1\n# MTS_OPT_S4_MICRO_SHIPPTR   = 1\n# MTS_OPT_S4_MICRO_SHIPPAR   = 1\n# MTS_OPT_S4_MICRO_COMBAT    = 1\n# MTS_OPT_S4_MICRO_HANGAR    = 1\n# MTS_OPT_S4_MICRO_SECTION   = 1\n# MTS_OPT_S4_AI_SENTINEL     = 1\n# MTS_OPT_S4_AI_SAFEPATH     = 1\n# MTS_OPT_S4_AI_FLEETPATH    = 1\n# MTS_OPT_S4_AI_FLEETSORT    = 1\n# MTS_OPT_S4_AI_MONTHLY      = 1\n# MTS_OPT_S4_AI_TRIGGER      = 1\n# MTS_OPT_TRIGGER_UAF_GUARD  = 1   # .rdata CCompositeTrigger::CheckSynchronized UAF-child sanitizer\n# MTS_OPT_S5_DAILY_SERIAL    = 1\n# MTS_OPT_S5_DAILY_SHIPSTATS = 1\n# MTS_OPT_S5_DAILY_FLEET     = 1\n# MTS_OPT_S5_DAILY_FLEETPAR  = 1\n# MTS_OPT_S5_DAILY_MODIFIER  = 1\n# MTS_OPT_S5_DAILY_MODMERGE  = 1\n# MTS_OPT_S5_DAILY_SENSOR    = 1\n# MTS_OPT_S5_FLEET_MIDTICK   = 1   # v4.6.2 64-fleet DailyUpdateSerial mid-tick render checkpoint\n# MTS_OPT_V314_POPS_JOBMEMO  = 0   # v3.14 cross-call CPop::CalcJobWeights cache (default 0 for 100% mod parity)\n# MTS_OPT_S6_RENDER_GUI        = 1\n# MTS_OPT_S6_RENDER_GUITREE    = 1\n# MTS_OPT_S6_RENDER_CULLICONS  = 1\n# MTS_OPT_S6_RENDER_MAPICONS   = 1\n# MTS_OPT_S6_RENDER_GALICONS   = 1\n# MTS_OPT_S6_RENDER_INPUT      = 1\n# MTS_OPT_S6_RENDER_DBLCLICK   = 1\n# MTS_OPT_S6_RENDER_PACE       = 1\n# MTS_OPT_S6_RENDER_THREADS    = 8\n# MTS_RENDER_INPUT_GRACE_MS    = 500\n# MTS_RENDER_SMOOTH_MS         = 150\n# MTS_RENDER_SMOOTH_TICK_MS    = 10\n# MTS_OPT_S7_MONTHLY_SPECIES   = 1\n# MTS_OPT_S7_MONTHLY_ARMY      = 1\n# MTS_OPT_S7_MONTHLY_COLONY    = 1\n# MTS_OPT_S7_MONTHLY_BORDER    = 1\n# MTS_OPT_S7_INTERIOR_BFS      = 1\n# MTS_OPT_S7_INTERIOR_BUILDING = 1\n# MTS_OPT_S7_POPMOD_CLONE      = 1\n# MTS_OPT_S7_POPMOD_RELEASE    = 1\n# MTS_OPT_S7_POPMOD_ADDNODE    = 1\n# MTS_OPT_S8A_POPMOD_LAZY      = 1\n# MTS_OPT_S8B_FLEET_SERIAL     = 1\n# MTS_OPT_S8B_LEADER_EXP       = 1\n# MTS_OPT_S8B_BOMBARDMENT      = 1\n# MTS_OPT_S8B_FOLLOW           = 1\n# MTS_OPT_S8B_ORDERS           = 1\n# MTS_OPT_S8B_HULL_BALANCE     = 1\n# MTS_OPT_S8C_POP_DAILY        = 1\n# MTS_OPT_S8C_SERIAL           = 1\n# MTS_OPT_S8C_PREPASS2         = 1\n# MTS_OPT_S8D_STORM_VIS        = 1\n# MTS_OPT_S9A_PHASE4           = 1\n# MTS_OPT_S9B_WEAPON_TARGET    = 1\n# MTS_OPT_S9C_SHIP_DMGMATH     = 1\n# MTS_OPT_S9D_SYS3D_RENDER     = 1\n# MTS_OPT_S9D_SUBTICK_DEDUP    = 1\n"}
+;
+'use strict'
+;(() => {
+    const by = id=>document.getElementById(id)
+    const labels = {A:'自动基准', R:'缩小渲染池', D:'缩小每日结算池', B:'同时缩小两类池'}
+    let plans = [], chosen = null, revision = 0
+    const template = ()=>({'400':'G','401':'I','300':'E','301':'F'})[by('hz').value+by('alloc').value]
+    function note(id, text='',error=false) {
+        by(id).textContent = text
+        by(id).classList.toggle('error',error)
+    }
+    function invalidate() {
+        revision++
+        chosen = null
+        by('result').hidden = true
+        by('rows').replaceChildren()
+        by('same').checked = false
+        note('notice')
+    }
+    function clearPlan() {
+        invalidate()
+        plans=[]
+        by('active').hidden=true
+        by('placeholder').hidden=false
+        by('placeholder').textContent='导入日志后即可下载候选配置，再分组选择计时文件。'
+        by('trials').replaceChildren()
+        note('machine')
+    }
+    function showBase() {
+        clearPlan()
+        by('log').value=''
+        const letter = template()
+        by('baseHint').textContent='对应社区 '+letter+' 方案。'+
+            (by('alloc').value==='1'?'此前有过启动闪退，原因未确定。出现异常请先使用关闭分配器的配置。':'如需比较分配器，另开一组测试，每组保持同一设置。')
+        by('baseDownload').textContent='下载 '+letter+' · 自动调度 INI'
+    }
+    function download(plan) {
+        const content=MultiCore.configure(templates[template()],plan)
+        const url=URL.createObjectURL(new Blob([content],{type:'application/octet-stream'}))
+        const link=document.createElement('a')
+        link.download='stellaris_mt.ini'
+        link.href=url
+        document.body.append(link)
+        link.click()
+        link.remove()
+        setTimeout(()=>URL.revokeObjectURL(url),3000)
+    }
+    function elem(tag, text) {
+        const el=document.createElement(tag)
+        if(text)el.textContent=text
+        return el
+    }
+    function fillCards() {
+        by('trials').replaceChildren()
+        for(const plan of plans) {
+            const card=elem('div')
+            card.className='panel'
+            const title=elem('div')
+            title.className='row'
+            const btn=elem('button','下载 INI')
+            btn.type='button'
+            btn.setAttribute('aria-label','下载'+labels[plan.id])
+            btn.addEventListener('click',()=>download(plan))
+            title.append(elem('strong',labels[plan.id]),btn)
+            const pools=elem('small','每日 '+plan.pools.slice(0,3).join(' / ')+'　渲染 '+plan.pools[3])
+            const file=elem('input')
+            file.type='file'
+            file.multiple=true
+            file.accept='.tsv,.txt'
+            file.id='load'+plan.id
+            file.setAttribute('aria-label',labels[plan.id]+'计时 TSV')
+            file.addEventListener('change',()=>{invalidate();note('notice','计时已更新。确认各组设置后重新勾选下方选项。')})
+            card.append(title,pools,file)
+            by('trials').append(card)
+        }
+    }
+    async function loadLog(){
+        clearPlan()
+        const mark=revision, file=by('log').files[0]
+        if(!file)return
+        try{
+            if(file.size>8*1024*1024) throw new Error('启动日志最大 8 MiB。')
+            const log=MultiCore.readLog(await file.text())
+            if(mark!==revision)return
+            if(log.hz!==Number(by('hz').value) || log.allocator!==Boolean(Number(by('alloc').value)))
+                throw new Error('日志里的快进限制或分配器与起点不同。请核对日志、INI 和当前选择。')
+            plans=MultiCore.plan(log)
+            const desc=log.physical+' 个物理核心 · '+log.logical+' 个逻辑处理器 · 自动调度 '+log.workers+' 线程'
+            if(plans.length<2) {
+                by('placeholder').textContent='辅助线程池已经很小，建议保留自动配置。'
+                note('machine',desc)
+                return
+            }
+            note('machine',desc+'。可比较 '+(plans.length-1)+' 个候选。')
+            by('placeholder').hidden=true
+            by('active').hidden=false
+            fillCards()
+        }catch(e){if(mark===revision)note('machine',e.message,true)}
+    }
+    function render(data){
+        const largest=Math.max(...data.rows.map(r=>r.seconds))
+        const rows=by('rows')
+        rows.replaceChildren()
+        for(const row of data.rows){
+            const tr=elem('tr')
+            if(row.id===data.best)tr.className='best'
+            const duration=elem('td',row.seconds.toFixed(2)+' s')
+            const meter=elem('span')
+            meter.className='meter'
+            meter.style.width=(row.seconds/largest*100)+'%'
+            duration.append(meter)
+            tr.append(elem('td',labels[row.id]),duration,
+                elem('td',row.id==='A'?'基准':(row.gain>0?'+':'')+row.gain.toFixed(1)+'%'))
+            for(const key of ['p99','month','peak'])tr.append(elem('td',Math.round(row[key])+' ms'))
+            rows.append(tr)
+        }
+        note('notice',data.start+' 至 '+data.end+' · '+data.days+' 天 · 每组 '+data.rounds+' 轮')
+        by('decision').textContent=data.best==='A'?'没有候选同时通过提速和长耗时筛选。建议保留自动配置。':
+            '建议复测「'+labels[data.best]+'」。在其他存档里也检查一下快进和画面更新。'
+        const winner=data.rows.find(r=>r.id===data.best)
+        const fraction=100*winner.month*(data.days/30)/(1000*winner.seconds)
+        const last=winner.lastStep===null?'':'其中最后一个模拟步平均 '+Math.round(winner.lastStep)+' ms，占跨月用时的 '+(100*winner.lastStep/winner.month).toFixed(1)+'%。'
+        by('month-detail').textContent='所选方案每次跨月平均 '+Math.round(winner.month)+' ms，跨月日合计占本段用时的 '+fraction.toFixed(1)+'%。'+last+' 跨月耗时并不代表屏幕冻结了相同时间。'
+        chosen=plans.find(p=>p.id===data.best)
+        by('result').hidden=false
+    }
+    async function compare(){
+        if(!by('same').checked){note('notice','请先核对并勾选相同测试条件。',true);return}
+        const current=++revision
+        chosen=null
+        by('result').hidden=true
+        note('notice','正在核对日期与计时…')
+        try{
+            const groups={}
+            let size=0
+            for(const plan of plans){
+                const files=Array.from(by('load'+plan.id).files)
+                if(!files.length)continue
+                if(files.length>10) throw new Error('每组最多 10 轮。')
+                const runs=[]
+                for(const file of files){
+                    size+=file.size
+                    if(file.size>16*1024*1024 || size>96*1024*1024) throw new Error('每份计时最多 16 MiB，合计最多 96 MiB。')
+                    const text=await file.text()
+                    if(current!==revision)return
+                    try { runs.push(MultiCore.readTiming(text)) }
+                    catch(e){throw new Error(labels[plan.id]+' 第 '+(runs.length+1)+' 份 · '+e.message)}
+                }
+                groups[plan.id]=runs
+            }
+            render(MultiCore.compare(groups))
+        }catch(e){if(current===revision)note('notice',e.message,true)}
+    }
+    by('hz').onchange=showBase
+    by('alloc').onchange=showBase
+    by('baseDownload').onclick=()=>download({changes:[]})
+    by('log').onchange=loadLog
+    by('compare').onclick=compare
+    by('winner').onclick=()=>{if(chosen)download(chosen)}
+    by('reset').onclick=()=>{invalidate();fillCards()}
+    by('same').onchange=()=>{if(!by('same').checked)invalidate()}
+    showBase()
+})()
+
+</script></body></html>
