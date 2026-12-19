@@ -2,6 +2,8 @@
 
 **[多核配置实测助手](community/multicore-462/) · [下载离线工具包](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/multicore-462/Stellaris-Multicore-462.zip)**　用自己的存档对比工作线程数，另附只读 CPU 计时和插件文件检查。
 
+**[舰队自动任务检查器](community/fleet-462/) · [下载离线工具包](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/fleet-462/Stellaris-Fleet-462.zip)**　只读检查单人存档中仍有自动任务的静止工程船和科研船，无需安装插件。
+
 **[v1.2.0 选配置 · 六套单独下载](community/presets-120-13490f/) · [下载全部配置 ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip)**　《群星》4.6.2，i5-13490F 后期实测。仅含配置和说明数据，插件请用[上游 v1.2.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0)。
 
 **[社区工具使用指南](community/README.md) · [下载本分支源码与工具](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip)**

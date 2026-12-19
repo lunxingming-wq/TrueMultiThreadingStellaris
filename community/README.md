@@ -2,6 +2,8 @@
 
 **[多核配置实测助手](multicore-462/) · [下载离线工具包](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/multicore-462/Stellaris-Multicore-462.zip)**　用自己的存档对比工作线程数，另附只读 CPU 计时和插件文件检查。
 
+**[舰队自动任务检查器](fleet-462/) · [下载离线工具包](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/fleet-462/Stellaris-Fleet-462.zip)**　只读检查单人存档中仍有自动任务的静止工程船和科研船，无需安装插件。
+
 **[v1.2.0 选配置 · 六套单独下载](presets-120-13490f/) · [下载全部配置 ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip)**　《群星》4.6.2，i5-13490F 后期实测。仅含配置和说明数据，插件请用[上游 v1.2.0](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0)。
 
 **适用范围为 Windows x64、《群星》4.6.2（9281）。** 此分支提供可直接用的离线工具和 C++ 候选修复。使用工具无需替换 DLL。下载后请先解压整个目录，以下命令在 `community` 目录的 PowerShell 7 中运行。

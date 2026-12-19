@@ -2,6 +2,8 @@
 
 **[Stellaris Multicore Lab](community/multicore-462/) · [Offline ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/multicore-462/Stellaris-Multicore-462.zip)** · Compare helper thread counts on your save. Includes optional read-only CPU and plugin checks.
 
+**[Fleet automation check](community/fleet-462/) · [Offline ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/fleet-462/Stellaris-Fleet-462.zip)** · Inspect a single-player save for stationary construction and science fleets. Read-only, Simplified Chinese UI, no plugin required.
+
 **[Choose a v1.2.0 preset](community/presets-120-13490f/) · [All six presets (ZIP)](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip)** · Tested on i5-13490F with Stellaris 4.6.2. Install the [upstream v1.2.0 plugin](https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0) separately.
 
 **[Community tools](community/USAGE.md) · [中文指南](community/README.md) · [Download community tools and source](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/archive/refs/heads/community-tools-462.zip)**
