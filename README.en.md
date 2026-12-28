@@ -2,6 +2,8 @@
 
 [中文首页](README.md) · [中文使用指南](README.zh-CN.md) · [Community source][community] · [Original plugin][up]
 
+**1,080 days on a fresh observer save.** Unmodified Stellaris took 47.26 s on average, the downloadable v1.2.0 plugin with preset G took 48.35 s, and the unpublished local build 1227c took 38.95 s. Two runs each on one i5-13490F, 1,000 stars, no mods or DLC. This measures early simulation speed. [Method and individual runs](OBSERVER.zh-CN.md) · [Daily timings in microseconds](observer-days.csv)
+
 Compare two runs of the same late-game save. Measure simulation throughput and long presentation intervals separately. The offline tools have a Simplified Chinese interface and process your files locally.
 
 **[Download Stall Check][stallzip]** · Extract the ZIP and open `Stellaris-Stall-Check.html` in a browser. No plugin is required. To compare simulation days, run the game with `-gamestatetimer` and keep the resulting `gametimer_*.tsv` from each run. For presentation intervals, supply two single-column files already trimmed to matching play windows. [Formats and examples][stall]
@@ -26,13 +28,13 @@ We timed 360 days of the same late-game save on an i5-13490F, from 2857.02.01 to
 | Fewer redundant render checks | 2 | 53.65 s | +37.3% |
 | Distance sorting added | 2 | **51.17 s** | **+43.9%** |
 
-The last stage used 30.5% less time. Distance sorting alone improved throughput by about 3.8% against its own control. The figures describe historical local builds. We have no matched measurement of the current full build against unmodified Stellaris. The downloadable tools and presets do not contain all experimental changes.
+The last stage used 30.5% less time. Distance sorting alone improved throughput by about 3.8% against its own control. The figures describe historical local builds. There is no plugin-free control for this late-game save. The downloadable tools and presets do not contain all experimental changes.
 
 Separate tests measured startup through loading a save (181.39 → 97.00 s with indexing and lookup changes), four-thread prefetch after cache clearing (103.72 → 76.22 s, no benefit with warm caches), and UI clipping (2.425 → 0.637 ms per 1,000 items). One candidate completed five loads and two 120-month runs. Each test used a different baseline. Do not combine the gains.
 
 [Methods and limitations in Chinese](RESULTS.zh-CN.md) · [62 historical runs, CSV](benchmarks-462.csv) · [Public INI comparisons][presets]
 
-## Latest experiment · Bulk UI cleanup
+## Separate experiment · Bulk UI cleanup
 
 The same experimental build ran four times in OFF, ON, ON, OFF order. Each run encountered one batch of 1,174 removals. A temporary index and a bounded search from the live tail avoided repeated scans from the head. A separate verification run checked the survivor order and links after every removal and found no differences.
 
