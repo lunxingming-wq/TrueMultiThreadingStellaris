@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>群星 · 卡顿对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08131d;color:#ebf5fe;font:16px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(920px,94%);margin:28px auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header,footer{font-size:13px;letter-spacing:.06em;color:#7adece}
+header{border-bottom:1px solid #284050;padding-bottom:16px}
+h1{font-size:clamp(26px,4vw,38px);margin:23px 0 0}
+h2{font-size:20px;margin:0 0 10px}
+p{color:#b4c9de;margin:6px 0 17px}
+section{background:#101f2d;border:1px solid #284050;border-radius:13px;padding:clamp(13px,3vw,22px);margin:16px 0}
+label{flex:1;min-width:min(100%,200px);font-size:15px;color:#c9dfef}
+input,button{font:inherit;min-width:0;border:1px solid #426070;border-radius:7px;color:#eaf8ff;background:#081722;padding:9px 13px}
+button,input::file-selector-button{cursor:pointer}
+input{width:100%;margin-top:6px}
+input[type=file]{padding:8px}
+input::file-selector-button{font:inherit;border:0;border-radius:5px;background:#24495c;color:#fff;padding:6px 10px;margin-right:8px}
+button:hover,input::file-selector-button:hover{border-color:#7adece;filter:brightness(1.15)}
+button.primary{background:#70dfc7;color:#071621;font-weight:700}
+.actions{margin:20px 0 0;justify-content:flex-start}
+details{margin:14px 0 0;color:#b4c9de;font-size:14px}
+summary{cursor:pointer;color:#7adece}
+table{width:100%;border-collapse:collapse;font-size:clamp(12px,2.5vw,16px)}
+td,th{text-align:right;padding:8px 3px;border-bottom:1px solid #263c4f}
+th{color:#9ebdd4}td:first-child,th:first-child{text-align:left}
+.good{color:#77e7cb}.bad,#error{color:#ffbb87}
+#result p:last-child{margin-bottom:0}
+#result h2:not(:first-child){margin-top:22px}
+#result{overflow-wrap:anywhere}
+#note{margin:0;color:#ffcf8f}
+footer{color:#9cb7cb;letter-spacing:0}
+</style>
+<main>
+<header><b>◉　STELLARIS　/　TIMING</b><span>离线分析 · 文件留在本机</span></header>
+<h1>卡顿减少了多少？</h1>
+<p>选取同一存档、同一游戏时段的两次记录，查看慢了哪几天，以及平均速度是否受影响。</p>
+<section>
+<div class="row">
+<label>A　基准记录<input type="file" id="a" accept=".tsv,.csv,.txt"></label>
+<label>B　改动后<input type="file" id="b" accept=".tsv,.csv,.txt"></label>
+</div>
+<div class="row" style="margin-top:14px">
+<label>开始日期（不含，可空）<input id="start" placeholder="例如 2500.01.01"></label>
+<label>结束日期（含，可空）<input id="end" placeholder="例如 2501.01.01"></label>
+<label>卡顿阈值（毫秒）<input id="limit" type="number" min="1" max="60000" value="150"></label>
+</div>
+<div class="row actions"><button id="run" class="primary">比较记录</button><button id="sample">看合成示例</button><button id="reset">清空</button></div>
+<details><summary>在哪里找到记录？</summary>
+<p>临时添加启动参数 <code>-gamestatetimer</code>，分别从同一存档推进相同天数，退出后将游戏用户目录 logs 中的 gametimer_*.tsv 各留一份。它记录模拟日耗时，上一天的耗时记在下一日。日期须连续，建议剔除载入后的预热期。</p>
+<p>测画面卡顿时，选两份首行为 frame_ms、之后每行一个正数的毫秒间隔文件，不填日期。请先手动对齐测试区间。两种记录不能混用。单个文件上限 32 MiB。</p>
+</details>
+</section>
+<div role="alert" id="error"></div>
+<section id="result" aria-live="polite" hidden></section>
+<footer><span>社区工具 · MIT · v1.0</span><span>支持逐日 TSV 和画面间隔 CSV</span></footer>
+</main>
+<script>
+/*__TIME__*/
+</script>
+<script>
+/*__STATS__*/
+</script>
+<script>
+'use strict'
+const el = id=>document.getElementById(id)
+const result=el('result')
+let generation=0
+function clearView(){
+    ++generation
+    result.hidden=true
+    result.replaceChildren()
+    el('error').textContent=''
+}
+function add(tag,text,parent=result,cls=''){
+    const item=document.createElement(tag)
+    item.textContent=text
+    item.className=cls
+    parent.append(item)
+    return item
+}
+function table(header, rows){
+    const table=add('table','')
+    const tr=add('tr','',table)
+    for (const title of header) add('th',title,tr)
+    for(const row of rows){
+        const line=add('tr','',table)
+        row.cells.forEach((cell,i)=>add('td',cell,line,i===3 ? row.cls||'' : ''))
+    }
+}
+const fmt=(x,d=2)=>x.toFixed(d)
+const signed=(x,d=2)=>(x>0?'+':'')+fmt(x,d)
+const tone=x=>x>0?'bad':x<0?'good':''
+function show(a,b,threshold,demo){
+    const {days,A,B,changed,throughput}=compare(a,b,threshold)
+    if(demo) add('p','合成示例 · 仅演示读法，未使用游戏实测数据。',result,'bad')
+    add('h2',days?'模拟日耗时　'+a.dates[0]+' – '+a.dates.at(-1):'画面提交间隔')
+    add('p',days?'推进速度变化 '+signed(throughput)+'%。单日耗时可包含多帧，不能据此推算掉帧。':
+        '请确认两组覆盖相同游戏时段。这里无法判断过天速度，间隔数也可能不同。')
+    const metrics=[
+        [days?'记录天数':'画面间隔数','n',0,true],
+        [days?'累计过天耗时 (s)':'间隔合计 (s)','seconds',3,!days],
+        ...(days?[['推进速度 (天/s)','rate',2,false,true]]:[]),
+        ['P99 (ms)','p99',2],['峰值 (ms)','peak',2],
+        ['超过 '+threshold+' ms (次)','count',0],['每分钟超限 (次)','perMinute',2],
+        ['超出阈值合计 (s)','excess',3]]
+    table(['指标','基准 A','改动 B','B − A'],metrics.map(([label,k,d,neutral,up])=>{
+        const delta=B[k]-A[k]
+        return {cells:[label,fmt(A[k],d),fmt(B[k],d),signed(delta,d)],cls:neutral?'':tone(up?-delta:delta)}
+    }))
+    if(Math.min(A.n,B.n)<100) add('p','少于 100 个样本时 P99 等于峰值，请扩大测量范围。')
+    if(days && changed.length){
+        add('h2','变化最大的超限日')
+        table(['记录日期','A (ms)','B (ms)','B − A'],changed.map(x=>({
+            cells:[x.date,fmt(x.a),fmt(x.b),signed(x.delta)],cls:tone(x.delta)})))
+    }
+    add('p','超出阈值合计只计算每次超过阈值的那部分。建议交替顺序重复测试，并保持模组、画面设置和后台负载一致。')
+    result.hidden=false
+}
+async function run(demo){
+    clearView()
+    const ticket=generation
+    try{
+        const threshold=Number(el('limit').value)
+        if (demo) {
+            const sample=values=>input(values.map((ms,i)=>'2500.01.'+(i+1)+' Day '+(ms/1000)).join('\n'))
+            return show(sample([120,180,410,90,130,155]),sample([119,195,245,91,135,140]),threshold,true)
+        }
+        const files=[el('a').files[0],el('b').files[0]]
+        if (files.some(f=>!f)) throw Error('请同时选择 A 和 B 两份记录。')
+        if (files.some(f=>f.size>32*1024*1024)) throw Error('文件超过 32 MiB，请先截取共同区间。')
+        const [a,b]=await Promise.all(files.map(f=>f.text()))
+        if(ticket!==generation) return
+        const read=t=>input(t,el('start').value.trim(),el('end').value.trim())
+        show(read(a),read(b),threshold,false)
+    }catch(e){if(ticket===generation) el('error').textContent=e.message}
+}
+el('run').onclick=()=>run(false)
+el('sample').onclick=()=>run(true)
+for (const node of document.querySelectorAll('input')) node.addEventListener('input',clearView)
+el('reset').onclick=()=>{
+    clearView()
+    for(const node of document.querySelectorAll('input')) node.value=node.id==='limit'?'150':''
+}
+</script>
+</html>

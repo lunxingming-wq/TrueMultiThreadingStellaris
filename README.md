@@ -1,5 +1,9 @@
 # Stellaris Multi-Thread Optimizer (`stellaris_mt`)
 
+**[Stall Check](community/stall-check/) · [Offline ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/stall-check/Stellaris-Stall-Check.zip)** · Compare simulation days or presentation intervals from two runs. Simplified Chinese UI. No plugin required.
+
+**[Bulk UI cleanup](community/ui-cleanup/) · [C++17 source and tests](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/ui-cleanup/Stellaris-UI-Cleanup-Source.zip)** · Optional bounded lookup for repeated front-search removals. Developer integration required. Includes i5-13490F test coverage, no plugin binary.
+
 **[Stellaris Multicore Lab](community/multicore-462/) · [Offline ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/multicore-462/Stellaris-Multicore-462.zip)** · Compare helper thread counts on your save. Includes optional read-only CPU and plugin checks.
 
 **[Fleet automation check](community/fleet-462/) · [Offline ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/fleet-462/Stellaris-Fleet-462.zip)** · Inspect a single-player save for stationary construction and science fleets. Read-only, Simplified Chinese UI, no plugin required.

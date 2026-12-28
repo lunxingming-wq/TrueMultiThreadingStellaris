@@ -1,5 +1,9 @@
 # 群星（Stellaris）多线程性能优化插件（`stellaris_mt`）
 
+**[卡顿对照工具](community/stall-check/) · [下载离线 ZIP](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/stall-check/Stellaris-Stall-Check.zip)**　比较同档过天速度、慢日或画面间隔。无需安装插件。
+
+**[批量界面清理优化](community/ui-cleanup/) · [下载 C++17 源码与测试](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/ui-cleanup/Stellaris-UI-Cleanup-Source.zip)**　针对大批界面对象移除时的重复搜索。供开发者接入，附 i5-13490F 实测范围，不含游戏 DLL。
+
 **[多核配置实测助手](community/multicore-462/) · [下载离线工具包](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/multicore-462/Stellaris-Multicore-462.zip)**　用自己的存档对比工作线程数，另附只读 CPU 计时和插件文件检查。
 
 **[舰队自动任务检查器](community/fleet-462/) · [下载离线工具包](https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/fleet-462/Stellaris-Fleet-462.zip)**　只读检查单人存档中仍有自动任务的静止工程船和科研船，无需安装插件。
