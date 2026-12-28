@@ -1,0 +1,58 @@
+# Stellaris community tools and performance tests
+
+[中文首页](README.md) · [中文使用指南](README.zh-CN.md) · [Community source][community] · [Original plugin][up]
+
+Compare two runs of the same late-game save. Measure simulation throughput and long presentation intervals separately. The offline tools have a Simplified Chinese interface and process your files locally.
+
+**[Download Stall Check][stallzip]** · Extract the ZIP and open `Stellaris-Stall-Check.html` in a browser. No plugin is required. To compare simulation days, run the game with `-gamestatetimer` and keep the resulting `gametimer_*.tsv` from each run. For presentation intervals, supply two single-column files already trimmed to matching play windows. [Formats and examples][stall]
+
+| Goal | Requirements | Download |
+| --- | --- | --- |
+| [Review stationary fleets with automation orders][fleet] | Local single-player save, read-only | [Fleet Check ZIP][fleetzip] |
+| [Compare helper thread counts][multi] | Upstream v1.2.0 | [Multicore Lab ZIP][multizip] |
+| [Compare launch and scheduling settings][boot] | Upstream v1.2.0 | [Boot & Simulation ZIP][bootzip] |
+| [Choose one of six measured INI presets][presets] | Upstream v1.2.0 | [All presets ZIP][presetszip] |
+
+Plugin configurations target Windows x64 and Stellaris 4.6.2 (9281). Back up your configuration before making changes. Download the [upstream plugin separately][plugin].
+
+## Latest experiment · Bulk UI cleanup
+
+The same experimental build ran four times in OFF, ON, ON, OFF order. Each run encountered one batch of 1,174 removals. A temporary index and a bounded search from the live tail avoided repeated scans from the head. A separate verification run checked the survivor order and links after every removal and found no differences.
+
+| Mean of two runs per setting | Off | On |
+| --- | ---: | ---: |
+| Time spent removing the batch | 180.19 ms | 3.99 ms |
+| Longest presentation interval near the target month boundary | 282.52 ms | 100.50 ms |
+| Elapsed time for 28 game months | 85.33 s | 90.92 s |
+
+Cleanup time fell by 97.8%. Mean elapsed time increased by 6.5%. The first pair took 14.64 s longer with the option enabled, while the reverse pair took 3.47 s less. Background load and presentation counts varied. These measurements cannot establish a game-wide speedup. Both conditions used the experimental plugin.
+
+Tested on a Core i5-13490F, 32 GB RAM, RTX 3060, Windows 11 Pro x64 and Stellaris 4.6.2 (9281), using one late-game save with 58 mods and no DLC enabled. Other CPUs, saves and multiplayer have not been verified for this change.
+
+**[Developer documentation][ui] · [C++17 source and tests][uizip] · [Measurements CSV][data]**
+
+The opt-in component requires host integration. This update includes no installable DLL. The player tools above work independently of this experiment.
+
+## Attribution and branches
+
+This is a community fork of [tom63001 / TrueMultiThreadingStellaris][up]. The [community branch][community] contains the offline tools and tests. See also [earlier research][research]. The default branch retains the upstream v1.1.0 code and its original [English](UPSTREAM.md) and [Chinese](UPSTREAM.zh-CN.md) documentation. The upstream benchmarks use a separate baseline.
+
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · Unofficial community project, unaffiliated with Paradox Interactive.
+
+[community]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community
+[stall]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/stall-check
+[stallzip]: https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/stall-check/Stellaris-Stall-Check.zip
+[ui]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/ui-cleanup
+[uizip]: https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/ui-cleanup/Stellaris-UI-Cleanup-Source.zip
+[data]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/community-tools-462/community/ui-cleanup/measurements.csv
+[multi]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/multicore-462
+[multizip]: https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/multicore-462/Stellaris-Multicore-462.zip
+[fleet]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/fleet-462
+[fleetzip]: https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/fleet-462/Stellaris-Fleet-462.zip
+[boot]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/boot-sim-462
+[bootzip]: https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/boot-sim-462/Stellaris-Boot-Sim-462.zip
+[presets]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/presets-120-13490f
+[presetszip]: https://raw.githubusercontent.com/lunxingming-wq/TrueMultiThreadingStellaris/community-tools-462/community/presets-120-13490f/downloads/TMTS-1.2.0-all.zip
+[up]: https://github.com/tom63001/TrueMultiThreadingStellaris
+[plugin]: https://github.com/tom63001/TrueMultiThreadingStellaris/releases/tag/v1.2.0
+[research]: https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/research-462/RESEARCH.md
