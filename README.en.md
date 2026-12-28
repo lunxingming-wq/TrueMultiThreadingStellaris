@@ -15,6 +15,23 @@ Compare two runs of the same late-game save. Measure simulation throughput and l
 
 Plugin configurations target Windows x64 and Stellaris 4.6.2 (9281). Back up your configuration before making changes. Download the [upstream plugin separately][plugin].
 
+## Results across development stages
+
+We timed 360 days of the same late-game save on an i5-13490F, from 2857.02.01 to 2858.02.01. The reference already had the upstream v1.2.0 plugin installed with our local configuration.
+
+| Historical stage | Runs | Mean time | Throughput vs. reference |
+| --- | ---: | ---: | ---: |
+| Upstream v1.2.0, local settings | 3 | 73.65 s | Reference |
+| December 25 combined build | 2 | 56.17 s | +31.1% |
+| Fewer redundant render checks | 2 | 53.65 s | +37.3% |
+| Distance sorting added | 2 | **51.17 s** | **+43.9%** |
+
+The last stage used 30.5% less time. Distance sorting alone improved throughput by about 3.8% against its own control. The figures describe historical local builds. We have no matched measurement of the current full build against unmodified Stellaris. The downloadable tools and presets do not contain all experimental changes.
+
+Separate tests measured startup through loading a save (181.39 → 97.00 s with indexing and lookup changes), four-thread prefetch after cache clearing (103.72 → 76.22 s, no benefit with warm caches), and UI clipping (2.425 → 0.637 ms per 1,000 items). One candidate completed five loads and two 120-month runs. Each test used a different baseline. Do not combine the gains.
+
+[Methods and limitations in Chinese](RESULTS.zh-CN.md) · [62 historical runs, CSV](benchmarks-462.csv) · [Public INI comparisons][presets]
+
 ## Latest experiment · Bulk UI cleanup
 
 The same experimental build ran four times in OFF, ON, ON, OFF order. Each run encountered one batch of 1,174 removals. A temporary index and a bounded search from the live tail avoided repeated scans from the head. A separate verification run checked the survivor order and links after every removal and found no differences.
