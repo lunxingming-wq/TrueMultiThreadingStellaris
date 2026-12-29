@@ -1,12 +1,33 @@
-# Stellaris community tools and performance tests
+# Stellaris True Multi-Threading & Main-Thread Engine Optimizer (Community 1227c)
+
+![Stellaris v4.6.2 (9281)](https://img.shields.io/badge/Stellaris-v4.6.2%20(9281)-blue)
+![Platform Windows x64](https://img.shields.io/badge/Platform-Windows%20x64-0078D6)
+![Engine 35+ C++20/AVX2 Modules](https://img.shields.io/badge/Engine-35%2B%20C%2B%2B20%20%2F%20AVX2%20Modules-success)
+![Tests 54/54 Suites PASS](https://img.shields.io/badge/Tests-54%2F54%20Suites%20PASS-brightgreen)
+[![License MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 [中文首页](README.md) · [中文使用指南](README.zh-CN.md) · [Community source][community] · [Original plugin][up]
 
-**1,080 days on a fresh observer save.** Unmodified Stellaris took 47.26 s on average, the downloadable v1.2.0 plugin with preset G took 48.35 s, and the earlier local build 1227c took 38.95 s. Two runs each on one i5-13490F, 1,000 stars, no mods or DLC. This measures early simulation speed. [Method and individual runs](OBSERVER.zh-CN.md) · [Daily timings in microseconds](observer-days.csv)
+> **Zero pops deleted. Zero AI lobotomized. Zero science-ship automation disabled. Zero changes to game rules or saves.**
+>
+> A native **C++20 / AVX2 / MASM64 runtime engine optimizer** (`35+` modules, `54/54` C++ test suites, `1,112` CPU topology assertions) that bundles the full upstream [tom63001][up] **Stage 3A–9 multi-threading foundation** (`11.62×` faster load & `3.33×` faster simulation on a 5,000-star galaxy) and stacks **16 new community main-thread, month-edge `.01`, heavy-mod loading, and crash-fix breakthroughs** on top—verified across **hundreds of millions of zero-diff in-game shadow checks**. Drop 2 files next to `stellaris.exe` to enable; remove them to revert cleanly.
 
-**[Download community 1227c preview 1 for Windows x64](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/download/community-1227c-preview.1/Stellaris-MT-1227c-preview1-win64.zip)** · [Release and checksums](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/tag/community-1227c-preview.1) · [Source and build instructions](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-1227c) · [Verification](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/community-1227c/VERIFICATION.md)
+**[⬇ Download community 1227c preview 1 for Windows x64](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/download/community-1227c-preview.1/Stellaris-MT-1227c-preview1-win64.zip)** · [Release & checksums](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/tag/community-1227c-preview.1) · [Source & build guide](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-1227c) · [Verification](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/community-1227c/VERIFICATION.md)
 
-For Steam Stellaris 4.6.2 (9281), Windows x64 with the system directory at `C:\Windows`, ordinary single-player saves only. This unsigned rebuild loaded a late-game save with 58 mods and ran from 2857.01.01 to 2858.03.01. The timings above predate this rebuild. The only physical CPU tested in-game was the i5-13490F. Helper threads are selected automatically.
+## Headline Results Across Two Stacked Layers
+
+| Scenario | Measured Result | Baseline & Platform |
+| --- | --- | --- |
+| **5,000-star late galaxy** (inherited Stage 3A–9 foundation) | Load **`483.4 s → 41.6 s` (`11.62×`)** · 1-year sim **`371.7 s → 111.7 s` (`3.33×`)** | vs. plugin-free vanilla `4.6.2` (`5800X3D + RTX 4080`, [UPSTREAM.md](UPSTREAM.md)) |
+| **2857 A.D., 58-mod late game** (`1227c` on top of v1.2.0) | 360 days **`73.65 s → 51.17 s` (`+43.9%`)** · `>200ms` stalls **`20.33 → 9.00` (`−55.7%`)** | vs. upstream v1.2.0 installed (`i5-13490F`, [RESULTS.zh-CN.md](RESULTS.zh-CN.md)) |
+| **Month-edge `.01` stutter spikes** (`ModNode` + Wave 3) | `ModNode` CPU **`41.90 s → 16.03 s` (`−61.8%`)** · `571M` zero-value `lock xadd` skips (`99.990%`) · `.01` peak **`−23.8%`** (28W/0L) · `>150ms` excess **`−59.5%`** | Same-build A/B on 58-mod 2857 A.D. save (`i5-13490F`) |
+| **1,000-star fresh observer save** (1,080 days) | **`47.26 s → 38.95 s` (`+21.3%` over pure vanilla)** · `>100ms` slow days **`5.5 → 0`** · internal startup **`29.48 → 19.74 s`** | vs. plugin-free vanilla `4.6.2`; upstream v1.2.0+G scored `48.35 s / −2.3%` (`i5-13490F`, [OBSERVER.zh-CN.md](OBSERVER.zh-CN.md)) |
+| **58-mod startup & loading** (index + lookup + 4T warm-up) | Consecutive startup **`181.39 s → 97.00 s` (`−46.5%`)** · cold-cache 4-thread prefetch **`103.72 s → 76.22 s` (`−26.5%`)** | Alternating runs on 58-mod save; single-pass log newlines save ~`8 s` extra |
+| **Stellaris `4.6.2` load crash fix** (`fix_stale_modifier_refs`) | **26/26 loads `0` crashes** · 120-month (10-year) soak run **`0` crashes, `0` Windows error events** | Guards Paradox's `0x001DD898` stale-modifier write-back UAF bug |
+
+*Zero-diff shadow verification highlights*: `215.2M` idle-fleet skips, `150M+` upstream checks, `7.2M` negative file-index checks, `4.23M` auto-survey / `temp_ship` cache checks (`99.972%` hit rate, `0` RNG drift), `2.84M` ship-design weight checks, and `1.43M` `ModNode` lazy/AVX2 checks—all with **`0` divergence**. Do not add percentages measured against different baselines.
+
+For Steam Stellaris 4.6.2 (9281), Windows x64 with the system directory at `C:\Windows`, ordinary single-player saves only. The `38.95 s` observer timing comes from the earlier local build (`5771eea`); the unsigned **1227c preview 1** rebuild cleans hardcoded local drive paths, preserves a byte-identical PE `.text` code section SHA-256 and all 64 INI values, passes `54/54` test suites, and completed a 15-month (`2857.01.01 → 2858.03.01`) live run on the 58-mod save. The only physical CPU tested in-game for `1227c` was the `i5-13490F`; helper threads are selected automatically (`MTS_SMT_THREADS = 0`, Windows native scheduling).
 
 Back up your save, exit the game and launcher, then open Steam → Manage → Browse local files. If another tool supplies `version.dll` or its origin is unclear, stop. Move any previous copy of this plugin, its INI and its file list outside the game folder. Extract only `version.dll` and `stellaris_mt.ini` from the preview ZIP next to `stellaris.exe`. Keep the bundled settings. After launch, check the fresh `stellaris_mt.log` for `is_stellaris=1` and `CONFIG: loaded 64 keys`. The base version still reads v1.2.0. To revert, exit, remove the two files and any newly generated `stellaris_mt_files.txt`, and restore the previous files.
 
