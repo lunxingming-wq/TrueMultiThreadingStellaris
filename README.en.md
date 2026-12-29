@@ -10,37 +10,42 @@
 
 > **Zero pops deleted. Zero AI lobotomized. Zero science-ship automation disabled. Zero changes to game rules or saves.**
 >
-> A native **C++20 / AVX2 / MASM64 runtime engine optimizer** (`35+` modules, `54/54` C++ test suites, `1,112` CPU topology assertions) that bundles the full upstream [tom63001][up] **Stage 3A–9 multi-threading foundation** (`11.62×` faster load & `3.33×` faster simulation on a 5,000-star galaxy) and stacks **16 new community main-thread, month-edge `.01`, heavy-mod loading, and crash-fix breakthroughs** on top—verified across **hundreds of millions of zero-diff in-game shadow checks**. Drop 2 files next to `stellaris.exe` to enable; remove them to revert cleanly.
+> A native **C++20 / AVX2 / MASM64 runtime engine optimizer** (`35+` modules, `54/54` C++ test suites, `1,112` CPU topology assertions) combining the full upstream [tom63001][up] **Stage 3A–9 multi-threading foundation** with **16 new community main-thread, month-edge `.01`, heavy-mod loading, and crash-fix breakthroughs**. In an **8-run 4-way benchmark on a year-2857, 58-mod late-game save**, the downloadable **community `1227c` preview 1** ZIP cut one game year from **`125.73 s` (no plugin) → `77.14 s` (upstream `v1.2.0` default) → `37.87 s` (`3.32×` / `+232.0%` vs. no plugin, `2.04×` vs. upstream default)**, slashed month-start `.01` day time by **`71.7%` (`978.1 → 276.5 ms`)**, and cut `>150 ms` frame gaps by **`93.4%` (`98.5 → 6.5/yr`)**—verified across **hundreds of millions of zero-diff in-game shadow checks**. Drop 2 files next to `stellaris.exe` to enable; remove them to revert cleanly.
 
-**[⬇ Download community 1227c preview 1 for Windows x64](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/download/community-1227c-preview.1/Stellaris-MT-1227c-preview1-win64.zip)** · [Release & checksums](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/tag/community-1227c-preview.1) · [Source & build guide](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-1227c) · [Verification](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/community-1227c/VERIFICATION.md)
+**[⬇ Download community 1227c preview 1 for Windows x64](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/download/community-1227c-preview.1/Stellaris-MT-1227c-preview1-win64.zip)** · [Release & checksums](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/tag/community-1227c-preview.1) · [4-way late-game report](LATE-GAME.zh-CN.md) · [Source & build guide](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-1227c) · [Verification](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/community-1227c/VERIFICATION.md)
 
-## How long does one late-game year take?
+## Flagship 4-Way Late-Game Benchmark (Year 2857, 58 Mods, Public Download ZIP)
 
-All four runs per pass used the same year-2857 save with 58 mods on an i5-13490F, 32 GB, RTX 3060 and Windows 11. The baseline removes only the multithreading plugin. The community build came from the public preview ZIP. These are two-run averages on Stellaris 4.6.2 (9281).
+Eight valid runs (2 per setup, reversed order, 2,880 daily points, 22,051 DXGI frame gaps) on the exact same year-2857 single-player save with 58 mods (`2857.03.01 → 2858.03.01`, 360 days) on **i5-13490F, 32 GB, RTX 3060, Windows 11, Stellaris `4.6.2 (9281)`**:
 
-| Setup | Seconds for 360 days | Throughput vs. baseline | Frame submission gaps over 150 ms per game year |
-| --- | ---: | ---: | ---: |
-| No multithreading plugin | 125.73 | Baseline | 98.5 |
-| Upstream v1.2.0 defaults | 77.14 | +63.0% | 19.5 |
-| Upstream v1.2.0 + G | 66.38 | +89.4% | 22 |
-| **Community 1227c preview 1** | **37.87** | **+232.0%** | **6.5** |
+| Setup (2-run mean) | 360 days ↓ | Speedup vs. no plugin | Month-start `.01` day ↓ | `>150 ms` gaps / yr ↓ | `>200 ms` / `>250 ms` / yr ↓ | P99 / Max gap ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| No multithreading plugin | 125.73 s | Baseline (`1.00×`) | 978.1 ms | 98.5 | 25.0 / 2.0 | 177.8 / 364.6 ms |
+| Upstream `v1.2.0` defaults | 77.14 s | `+63.0%` (`1.63×`) | 680.6 ms | 19.5 | 11.5 / 9.0 | 127.9 / 405.1 ms |
+| Upstream `v1.2.0` + preset `G` | 66.38 s | `+89.4%` (`1.89×`) | 667.4 ms | 22.0 | 16.0 / 13.5 | 201.1 / 788.1 ms |
+| **Community `1227c` preview 1** | **37.87 s** | **`+232.0%` (`3.32×`)** | **276.5 ms (`−71.7%`)** | **6.5 (`−93.4%`)** | **0.5 / `0`** | **104.5 / 244.5 ms** |
 
-The preview ran at 2.04 times the default upstream simulation speed on this save. Long gaps were less frequent, but typical gaps were longer. The preview logged 2 and 11 gaps over 150 ms across its two trials. Background frame submissions cannot establish foreground responsiveness. [Methods and limitations in Chinese](LATE-GAME.zh-CN.md) · [All eight trials](late-game-1227c/trials.csv)
+| Startup, Load & CPU Utilization (same 8 runs) | No plugin | Upstream default / `+G` | **Community `1227c` preview 1** | Change vs. no plugin |
+| --- | ---: | ---: | ---: | --- |
+| **Startup stage** (`Startup real time`, empty prefetch list) | 121.01 s | 155.22 s / 155.51 s | **30.01 s** | **`−75.2%` (`4.03×`)** |
+| **Load cache recalc** (`RecalcCachedData`) | 2.616 s | 1.069 s / 1.070 s | **0.779 s** | **`3.36×` faster** |
+| **Mean active logical CPUs** (during sim year) | 2.38 | 3.53 / 3.76 | **4.65** | **`1.95×` higher** |
 
-## Other scenarios and earlier measurements
+The preview ran at **`2.04×`** the upstream default speed and **`1.75×`** preset G. Because `1227c` limits mid-tick rendering at fastest speed (`15 Hz`), its median frame gap (`25.7 ms`) was longer than upstream default (`18.6 ms`), and the two preview runs logged `2` and `11` gaps over `150 ms`. The busiest window thread still runs near **`98%`** of one logical core, leaving room for further main-thread work. Background DXGI submissions measure stall spikes, not foreground feel. Startup times vary heavily with disk and OS file cache state (one earlier preview startup logged `98.31 s`). [Full report in Chinese](LATE-GAME.zh-CN.md) · [trials](late-game-1227c/trials.csv) · [monthly](late-game-1227c/monthly.csv) · [days](late-game-1227c/days.csv) · [intervals](late-game-1227c/intervals.csv)
+
+## Complementary Scenarios & Verification Highlights
 
 | Scenario | Measured Result | Baseline & Platform |
 | --- | --- | --- |
 | **5,000-star late galaxy** (inherited Stage 3A–9 foundation) | Load **`483.4 s → 41.6 s` (`11.62×`)** · 1-year sim **`371.7 s → 111.7 s` (`3.33×`)** | vs. plugin-free vanilla `4.6.2` (`5800X3D + RTX 4080`, [UPSTREAM.md](UPSTREAM.md)) |
-| **2857 A.D., 58-mod late game** (`1227c` on top of v1.2.0) | 360 days **`73.65 s → 51.17 s` (`+43.9%`)** · `>200ms` stalls **`20.33 → 9.00` (`−55.7%`)** | vs. upstream v1.2.0 installed (`i5-13490F`, [RESULTS.zh-CN.md](RESULTS.zh-CN.md)) |
-| **Month-edge `.01` stutter spikes** (`ModNode` + Wave 3) | `ModNode` CPU **`41.90 s → 16.03 s` (`−61.8%`)** · `571M` zero-value `lock xadd` skips (`99.990%`) · `.01` peak **`−23.8%`** (28W/0L) · `>150ms` excess **`−59.5%`** | Same-build A/B on 58-mod 2857 A.D. save (`i5-13490F`) |
-| **1,000-star fresh observer save** (1,080 days) | **`47.26 s → 38.95 s` (`+21.3%` over pure vanilla)** · `>100ms` slow days **`5.5 → 0`** · internal startup **`29.48 → 19.74 s`** | vs. plugin-free vanilla `4.6.2`; upstream v1.2.0+G scored `48.35 s / −2.3%` (`i5-13490F`, [OBSERVER.zh-CN.md](OBSERVER.zh-CN.md)) |
-| **58-mod startup & loading** (index + lookup + 4T warm-up) | Consecutive startup **`181.39 s → 97.00 s` (`−46.5%`)** · cold-cache 4-thread prefetch **`103.72 s → 76.22 s` (`−26.5%`)** | Alternating runs on 58-mod save; single-pass log newlines save ~`8 s` extra |
+| **1,000-star fresh observer save** (1,080 days) | **`47.26 s → 38.95 s` (`+21.3%` over pure vanilla)** · `>100ms` slow days **`5.5 → 0`** · internal startup **`29.48 → 19.74 s`** | Early-game no-mod save vs. vanilla (`v1.2.0+G`: `48.35 s / −2.3%`, `i5-13490F`, [OBSERVER.zh-CN.md](OBSERVER.zh-CN.md)) |
+| **58-mod startup & cold-cache prefetch** (controlled A/B) | Consecutive startup **`181.39 s → 97.00 s` (`−46.5%`)** · cold-cache 4-thread prefetch **`103.72 s → 76.22 s` (`−26.5%`)** | Alternating runs on 58-mod save; single-pass log newlines save ~`8 s` extra |
+| **Month-edge `.01` & main-thread modules** (built into `1227c`) | `ModNode` CPU **`41.90 s → 16.03 s` (`−61.8%`)** · `571M` zero-value `lock xadd` skips (`99.990%`) · `.01` peak **`−23.8%`** (28W/0L) · `>150ms` excess **`−59.5%`** | Same-build A/B on 58-mod 2857 A.D. save (`i5-13490F`) |
 | **Stellaris `4.6.2` load crash fix** (`fix_stale_modifier_refs`) | **26/26 loads `0` crashes** · 120-month (10-year) soak run **`0` crashes, `0` Windows error events** | Guards Paradox's `0x001DD898` stale-modifier write-back UAF bug |
 
 *Zero-diff shadow verification highlights*: `215.2M` idle-fleet skips, `150M+` upstream checks, `7.2M` negative file-index checks, `4.23M` auto-survey / `temp_ship` cache checks (`99.972%` hit rate, `0` RNG drift), `2.84M` ship-design weight checks, and `1.43M` `ModNode` lazy/AVX2 checks—all with **`0` divergence**. Do not add percentages measured against different baselines.
 
-For Steam Stellaris 4.6.2 (9281), Windows x64 with the system directory at `C:\Windows`, ordinary single-player saves only. The `38.95 s` observer timing comes from the earlier local build (`5771eea`); the unsigned **1227c preview 1** rebuild cleans hardcoded local drive paths, preserves a byte-identical PE `.text` code section SHA-256 and all 64 INI values, passes `54/54` test suites, and completed a 15-month (`2857.01.01 → 2858.03.01`) live run on the 58-mod save. The only physical CPU tested in-game for `1227c` was the `i5-13490F`; helper threads are selected automatically (`MTS_SMT_THREADS = 0`, Windows native scheduling).
+For Steam Stellaris 4.6.2 (9281), Windows x64 with the system directory at `C:\Windows`, ordinary single-player saves only. The 4-way late-game benchmark used the actual public **1227c preview 1** ZIP; the earlier `38.95 s` fresh observer run used the local build (`5771eea`) with an identical PE `.text` code section SHA-256 and matching 64 INI values. The only physical CPU tested in-game for `1227c` was the `i5-13490F`; helper threads are selected automatically (`MTS_SMT_THREADS = 0`, Windows native scheduling).
 
 Back up your save, exit the game and launcher, then open Steam → Manage → Browse local files. If another tool supplies `version.dll` or its origin is unclear, stop. Move any previous copy of this plugin, its INI and its file list outside the game folder. Extract only `version.dll` and `stellaris_mt.ini` from the preview ZIP next to `stellaris.exe`. Keep the bundled settings. After launch, check the fresh `stellaris_mt.log` for `is_stellaris=1` and `CONFIG: loaded 64 keys`. The base version still reads v1.2.0. To revert, exit, remove the two files and any newly generated `stellaris_mt_files.txt`, and restore the previous files.
 
