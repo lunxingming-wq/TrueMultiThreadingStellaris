@@ -1,0 +1,11 @@
+/mt/build/
+/build/
+*.dll
+*.exe
+*.lib
+*.obj
+*.log
+*.pdb
+*.sav
+*.dmp
+stellaris_mt_files.txt
