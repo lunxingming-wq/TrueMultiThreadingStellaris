@@ -36,7 +36,7 @@ We timed 360 days of the same late-game save on an i5-13490F, from 2857.02.01 to
 | Fewer redundant render checks | 2 | 53.65 s | +37.3% |
 | Distance sorting added | 2 | **51.17 s** | **+43.9%** |
 
-The last stage used 30.5% less time. Distance sorting alone improved throughput by about 3.8% against its own control. The figures describe historical local builds. There is no plugin-free control for this late-game save. The downloadable tools and presets do not contain all experimental changes.
+The last stage used 30.5% less time. Distance sorting alone improved throughput by about 3.8% against its own control. The figures describe historical local builds. There is no plugin-free control for this late-game save. The community 1227c preview bundles these runtime, file-indexing, 4-thread warm-up, lookup and stale-modifier-ref load-crash fixes (while UI list clipping and bulk UI cleanup remain separate experiments); the standalone offline tools and upstream v1.2.0 INI presets do not include plugin code changes.
 
 Separate tests measured startup through loading a save (181.39 → 97.00 s with indexing and lookup changes), four-thread prefetch after cache clearing (103.72 → 76.22 s, no benefit with warm caches), and UI clipping (2.425 → 0.637 ms per 1,000 items). One candidate completed five loads and two 120-month runs. Each test used a different baseline. Do not combine the gains.
 
@@ -62,7 +62,7 @@ The opt-in component requires host integration. The experimental bulk UI cleanup
 
 ## Attribution and branches
 
-This is a community fork of [tom63001 / TrueMultiThreadingStellaris][up]. The [community branch][community] contains the offline tools and tests. See also [earlier research][research]. The default branch retains the upstream v1.1.0 code and its original [English](UPSTREAM.md) and [Chinese](UPSTREAM.zh-CN.md) documentation. The upstream benchmarks use a separate baseline.
+This is a community fork of [tom63001 / TrueMultiThreadingStellaris][up]. The [community-1227c](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-1227c) branch contains the Windows plugin source and tests, and the [community branch][community] contains the offline tools and tests. See also [earlier research][research]. The default branch retains the upstream v1.1.0 code and its original [English](UPSTREAM.md) and [Chinese](UPSTREAM.zh-CN.md) documentation. The upstream benchmarks use a separate baseline.
 
 [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · Unofficial community project, unaffiliated with Paradox Interactive.
 

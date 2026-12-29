@@ -18,7 +18,7 @@
 | [卡顿对照](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/stall-check) 与 [舰队检查](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/fleet-462) | 离线检查慢日、画面停顿或自动任务 | 测量与排查工具，不会自动修改游戏、任务或存档。 |
 | [批量界面清理组件](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/ui-cleanup) | C++17 源码、测试和清理算法 | 默认关闭，需要开发者接入。1227c 预览版未集成这项批量清理实验。 |
 
-下面各节公开历史测量与方法。玩家工具和配置包不包含这些本地实验构建。所有百分比都只和对应的基准比较。
+下面各节公开历史测量与方法。[1227c 预览版 1](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/tag/community-1227c-preview.1) 现已内置下方二至四节的运行期、读档与读档闪退修复（界面列表裁剪与批量界面清理两项独立实验除外）；单独的配置预设与离线分析工具不包含插件代码改动。所有百分比都只和各自对应的基准比较，不能跨表相加。
 
 ## 二、同档推进速度
 
