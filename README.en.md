@@ -14,7 +14,20 @@
 
 **[⬇ Download community 1227c preview 1 for Windows x64](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/download/community-1227c-preview.1/Stellaris-MT-1227c-preview1-win64.zip)** · [Release & checksums](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/tag/community-1227c-preview.1) · [Source & build guide](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-1227c) · [Verification](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/community-1227c/VERIFICATION.md)
 
-## Headline Results Across Two Stacked Layers
+## How long does one late-game year take?
+
+All four runs per pass used the same year-2857 save with 58 mods on an i5-13490F, 32 GB, RTX 3060 and Windows 11. The baseline removes only the multithreading plugin. The community build came from the public preview ZIP. These are two-run averages on Stellaris 4.6.2 (9281).
+
+| Setup | Seconds for 360 days | Throughput vs. baseline | Frame submission gaps over 150 ms per game year |
+| --- | ---: | ---: | ---: |
+| No multithreading plugin | 125.73 | Baseline | 98.5 |
+| Upstream v1.2.0 defaults | 77.14 | +63.0% | 19.5 |
+| Upstream v1.2.0 + G | 66.38 | +89.4% | 22 |
+| **Community 1227c preview 1** | **37.87** | **+232.0%** | **6.5** |
+
+The preview ran at 2.04 times the default upstream simulation speed on this save. Long gaps were less frequent, but typical gaps were longer. The preview logged 2 and 11 gaps over 150 ms across its two trials. Background frame submissions cannot establish foreground responsiveness. [Methods and limitations in Chinese](LATE-GAME.zh-CN.md) · [All eight trials](late-game-1227c/trials.csv)
+
+## Other scenarios and earlier measurements
 
 | Scenario | Measured Result | Baseline & Platform |
 | --- | --- | --- |
@@ -57,7 +70,7 @@ We timed 360 days of the same late-game save on an i5-13490F, from 2857.02.01 to
 | Fewer redundant render checks | 2 | 53.65 s | +37.3% |
 | Distance sorting added | 2 | **51.17 s** | **+43.9%** |
 
-The last stage used 30.5% less time. Distance sorting alone improved throughput by about 3.8% against its own control. The figures describe historical local builds. There is no plugin-free control for this late-game save. The community 1227c preview bundles these runtime, file-indexing, 4-thread warm-up, lookup and stale-modifier-ref load-crash fixes (while UI list clipping and bulk UI cleanup remain separate experiments); the standalone offline tools and upstream v1.2.0 INI presets do not include plugin code changes.
+The last stage used 30.5% less time. Distance sorting alone improved throughput by about 3.8% against its own control. The figures describe historical local builds. That historical series had no plugin-free control. The new [four-way benchmark](LATE-GAME.zh-CN.md) includes one. The community 1227c preview bundles these runtime, file-indexing, 4-thread warm-up, lookup and stale-modifier-ref load-crash fixes (while UI list clipping and bulk UI cleanup remain separate experiments); the standalone offline tools and upstream v1.2.0 INI presets do not include plugin code changes.
 
 Separate tests measured startup through loading a save (181.39 → 97.00 s with indexing and lookup changes), four-thread prefetch after cache clearing (103.72 → 76.22 s, no benefit with warm caches), and UI clipping (2.425 → 0.637 ms per 1,000 items). One candidate completed five loads and two 120-month runs. Each test used a different baseline. Do not combine the gains.
 
