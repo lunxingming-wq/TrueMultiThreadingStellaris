@@ -1,3 +1,4 @@
+#include "game_test_path.h"
 #include "hook.h"
 #include "opt_s5_daily.h"
 
@@ -48,7 +49,7 @@ void test_verify_table() {
     check(found_s5a8, "verify_table contains S5A8_FleetDailyUpdateSerial @ 0x00d7f150");
 
     // Live PE64 byte-for-byte & x64 prologue relocation verification against Stellaris 4.6.2 binary
-    const wchar_t* exe_path = L"D:\\SteamLibrary\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe";
+    const wchar_t* exe_path = community_tests::game_path(L"D:\\SteamLibrary\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe");
     HANDLE hf = CreateFileW(exe_path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hf == INVALID_HANDLE_VALUE) {

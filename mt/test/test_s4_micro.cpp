@@ -1,3 +1,4 @@
+#include "game_test_path.h"
 #include "hook.h"
 #include "mt_module.h"
 #include "opt_s4_micro.h"
@@ -71,7 +72,7 @@ bool is_v462_stellaris_pe(const char* exe_path) {
 }
 
 const char* resolve_v462_stellaris_exe() {
-    constexpr const char* kV462Exe = "D:\\SteamLibrary\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe";
+    const char* kV462Exe = community_tests::game_path("D:\\SteamLibrary\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe");
     if (is_v462_stellaris_pe(kV462Exe)) return kV462Exe;
     constexpr const char* kDefaultExe = "D:\\SteamLibrary\\steamapps\\common\\Stellaris\\stellaris.exe";
     if (is_v462_stellaris_pe(kDefaultExe)) return kDefaultExe;

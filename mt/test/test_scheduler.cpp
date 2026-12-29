@@ -1,3 +1,4 @@
+#include "game_test_path.h"
 #include "../src/hook.h"
 #include "../src/mt_module.h"
 #include "../src/opt_scheduler.h"
@@ -571,7 +572,7 @@ static void test_ttas_live_patch() {
 static void test_stellaris_pe_signatures() {
     std::printf("\n[TEST 6] Static PE64 verification of ALL 21 scheduler RVAs against stellaris.exe\n");
 
-    const wchar_t* exe_path = L"D:\\SteamLibrary\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe";
+    const wchar_t* exe_path = community_tests::game_path(L"D:\\SteamLibrary\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe");
     HANDLE hf = CreateFileW(exe_path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (hf == INVALID_HANDLE_VALUE) {

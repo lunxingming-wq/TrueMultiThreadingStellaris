@@ -2,6 +2,7 @@
 #define NOMINMAX
 #endif
 
+#include "game_test_path.h"
 #include "hook.h"
 #include "opt_s8d_storm_vis.h"
 
@@ -279,7 +280,7 @@ struct MockMega {
 // ============================================================================
 std::string find_stellaris_v462_exe() {
     const char* candidates[] = {
-        "D:\\SteamLibrary\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe",
+        community_tests::game_path("D:\\SteamLibrary\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe"),
         "D:\\SteamLibrary\\steamapps\\common\\Stellaris\\stellaris.exe",
         "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Stellaris_4.6.2\\stellaris.exe",
         "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Stellaris\\stellaris.exe",
