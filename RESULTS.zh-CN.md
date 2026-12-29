@@ -2,7 +2,7 @@
 
 [项目首页](README.md) · [逐轮数据 CSV](benchmarks-462.csv) · [玩家工具](README.zh-CN.md) · [English summary](README.en.md)
 
-**新档与原版的比较**　装上多线程插件和公开配置 G，开局三年平均比原版多等 1.10 秒。两次结果一快一慢。[六轮无插件对照与逐日数据](OBSERVER.zh-CN.md) 单独列出，以下 62 轮是历史测试。
+**新档与原版的比较**　开发机原构建 1227c 跑三年平均少等 8.30 秒，过天快 21.3%。原作者插件 + G 平均多等 1.10 秒。新发布的预览包尚未重测这组对照。[六轮无插件对照与逐日数据](OBSERVER.zh-CN.md) 单独列出，以下 62 轮是历史测试。
 
 同一个后期存档推进 360 天，距离排序实验版比早期插件配置平均少用 **22.48 秒**。在这台电脑上，过天速度高了 **43.9%**。这组数字覆盖多次构建和设置调整。本页后期档没有做无插件对照。
 
@@ -12,10 +12,11 @@
 
 | 公开内容 | 可以做什么 | 实测边界 |
 | --- | --- | --- |
+| [1227c 预览版 1](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/tag/community-1227c-preview.1) · [源码](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-1227c) | Windows x64 插件和设置一起下载，按 CPU 自动选线程数。[安装教程](README.md) | 58 模组后期副本读档并快进至 2858.03.01，正常退出。[验证范围](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/community-1227c/VERIFICATION.md) |
 | [六套配置](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/presets-120-13490f) | 给上游 v1.2.0 选择快进与画面更新设置 | 另一组 180 天测试中，旧版 v1.1.0 本机配置用时 32.72 秒、方案 F 用时 27.08 秒，推进速度约高 20.9%。插件版本也有变化。 |
 | [多核配置助手](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/multicore-462) 与 [启动对照](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/boot-sim-462) | 比较自动调度与不同线程设置 | 一组 180 天对照里，改由系统调度后，平均启动从 195.03 降到 151.10 秒，但合并两轮的画面间隔 P99 从 130.1 增到 146.2 毫秒。 |
 | [卡顿对照](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/stall-check) 与 [舰队检查](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/fleet-462) | 离线检查慢日、画面停顿或自动任务 | 测量与排查工具，不会自动修改游戏、任务或存档。 |
-| [批量界面清理组件](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/ui-cleanup) | C++17 源码、测试和清理算法 | 默认关闭，需要开发者接入。本次没有集成实验功能的新 DLL。 |
+| [批量界面清理组件](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-tools-462/community/ui-cleanup) | C++17 源码、测试和清理算法 | 默认关闭，需要开发者接入。1227c 预览版未集成这项批量清理实验。 |
 
 下面各节公开历史测量与方法。玩家工具和配置包不包含这些本地实验构建。所有百分比都只和对应的基准比较。
 

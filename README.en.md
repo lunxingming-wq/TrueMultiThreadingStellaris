@@ -2,7 +2,15 @@
 
 [中文首页](README.md) · [中文使用指南](README.zh-CN.md) · [Community source][community] · [Original plugin][up]
 
-**1,080 days on a fresh observer save.** Unmodified Stellaris took 47.26 s on average, the downloadable v1.2.0 plugin with preset G took 48.35 s, and the unpublished local build 1227c took 38.95 s. Two runs each on one i5-13490F, 1,000 stars, no mods or DLC. This measures early simulation speed. [Method and individual runs](OBSERVER.zh-CN.md) · [Daily timings in microseconds](observer-days.csv)
+**1,080 days on a fresh observer save.** Unmodified Stellaris took 47.26 s on average, the downloadable v1.2.0 plugin with preset G took 48.35 s, and the earlier local build 1227c took 38.95 s. Two runs each on one i5-13490F, 1,000 stars, no mods or DLC. This measures early simulation speed. [Method and individual runs](OBSERVER.zh-CN.md) · [Daily timings in microseconds](observer-days.csv)
+
+**[Download community 1227c preview 1 for Windows x64](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/download/community-1227c-preview.1/Stellaris-MT-1227c-preview1-win64.zip)** · [Release and checksums](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/releases/tag/community-1227c-preview.1) · [Source and build instructions](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/tree/community-1227c) · [Verification](https://github.com/lunxingming-wq/TrueMultiThreadingStellaris/blob/community-1227c/VERIFICATION.md)
+
+For Steam Stellaris 4.6.2 (9281), Windows x64 with the system directory at `C:\Windows`, ordinary single-player saves only. This unsigned rebuild loaded a late-game save with 58 mods and ran from 2857.01.01 to 2858.03.01. The timings above predate this rebuild. The only physical CPU tested in-game was the i5-13490F. Helper threads are selected automatically.
+
+Back up your save, exit the game and launcher, then open Steam → Manage → Browse local files. If another tool supplies `version.dll` or its origin is unclear, stop. Move any previous copy of this plugin, its INI and its file list outside the game folder. Extract only `version.dll` and `stellaris_mt.ini` from the preview ZIP next to `stellaris.exe`. Keep the bundled settings. After launch, check the fresh `stellaris_mt.log` for `is_stellaris=1` and `CONFIG: loaded 64 keys`. The base version still reads v1.2.0. To revert, exit, remove the two files and any newly generated `stellaris_mt_files.txt`, and restore the previous files.
+
+## Optional tools
 
 Compare two runs of the same late-game save. Measure simulation throughput and long presentation intervals separately. The offline tools have a Simplified Chinese interface and process your files locally.
 
@@ -50,7 +58,7 @@ Tested on a Core i5-13490F, 32 GB RAM, RTX 3060, Windows 11 Pro x64 and Stellari
 
 **[Developer documentation][ui] · [C++17 source and tests][uizip] · [Measurements CSV][data]**
 
-The opt-in component requires host integration. This update includes no installable DLL. The player tools above work independently of this experiment.
+The opt-in component requires host integration. The experimental bulk UI cleanup is separate from the community 1227c download. The player tools above work independently of this experiment.
 
 ## Attribution and branches
 
